@@ -38,7 +38,7 @@ export const catalystDisplay: DisplayDef = {
       s('path', { d: `M ${cx - 24} ${bottom - 6} L ${cx - 24} ${bottom - 18} M ${cx + 24} ${bottom - 6} L ${cx + 24} ${bottom - 18}`, stroke: '#1b2a4a', 'stroke-width': 3, fill: 'none' }));
     svg.append(
       // --- Ziegler: dagtank V-3005 + charge pot ---
-      lab(20, 44, 'Zg cat drums', 'glabel'), pipe('M 20 52 L 310 52 L 310 66'),
+      lab(20, 44, 'Zg cat drums (X-3001A/B tumbler)', 'glabel'), pipe('M 20 52 L 310 52 L 310 66'),
       V(270, 66, 80, 110), fZg, agit(310, 66, 150), lab(358, 78, 'V-3005 Zg day tank', 'glabel b'),
       pipe('M 310 176 L 310 312'),
       V(290, 312, 40, 68), potZ, lab(300, 306, 'Zg charge pot', 'glabel', 'end'),
@@ -70,6 +70,10 @@ export const catalystDisplay: DisplayDef = {
       // --- S-3003 (afval) ---
       s('path', { d: 'M 1000 60 L 1080 60 L 1080 150 L 1040 190 L 1000 150 Z', class: 'vessel' }), lab(1040, 52, 'S-3003 waste catalyst filter', 'glabel b', 'middle'),
       lab(1090, 112, '← from vents / dump / KSV', 'glabel'),
+      // PFD 301: afvalbin V-2004 onder S-3003, K.O. pot V-3011 en afvoer naar de LPSR-guardfilters S-4012A/B
+      pipe('M 1040 190 L 1040 225'), s('path', { d: 'M 1010 225 L 1070 225 L 1070 255 L 1055 275 L 1025 275 L 1010 255 Z', class: 'vessel' }), lab(1085, 252, 'V-2004 Waste catalyst bin', 'glabel b'),
+      pipe('M 1080 80 L 1250 80'), s('rect', { x: 1250, y: 55, width: 50, height: 90, rx: 22, class: 'vessel' }), lab(1260, 46, 'V-3011 Catalyst / additive K.O. pot', 'glabel b'),
+      pipe('M 1300 120 L 1330 120'), lab(1336, 124, 'HPF', 'glabel'), pipe('M 1300 80 L 1400 80'), lab(1300, 70, 'To S-4012A/B (SFL) ►', 'glabel'),
       s('path', { d: 'M 740 440 L 760 440', class: 'sigline' }),
     );
     stage.append(svg);

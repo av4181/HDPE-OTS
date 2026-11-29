@@ -11,7 +11,7 @@ export function sasPanel(app: App): { el: HTMLElement; update(): void } {
     const bCont = h('button', { class: 'ots-btn accent', onclick: () => seq(k).answer('CONTINUE') }, 'Continue');
     const bAbort = h('button', { class: 'ots-btn', onclick: () => seq(k).answer('STOP') }, 'Stop');
     const prompt = h('div', { class: 'cat-prompt hidden' }, h('div', { class: 'sas-q' }), bCont, bAbort);
-    const el = h('div', { class: 'sas-row' }, h('div', { class: 'sas-h' }, h('b', null, `SAS ${k}`), ` (S-44001${k})  `, st, h('span', { class: 'sas-btns' }, bStart, bStop)), step, msg, prompt);
+    const el = h('div', { class: 'sas-row' }, h('div', { class: 'sas-h' }, h('b', null, `SAS ${k}`), ` (V-4002${k})  `, st, h('span', { class: 'sas-btns' }, bStart, bStop)), step, msg, prompt);
     return { k, el, st, step, msg, prompt, bStart, bStop };
   });
   const seq = (k: 'A' | 'B'): SasSequence => app.cat.degas.seq[k];

@@ -164,3 +164,9 @@ Opmerkingen
 * De tags van de foto’s zijn genegeerd; schermen die nog niet aan een procesmodel hangen (SFL, HPSR, LPSRC, LSR, SOLV, ANAL) hebben bedienbare instrumenten maar nog geen dynamica.
 * Cr/Zg catalyst transfer (CAT) en de oudere schetsschermen (FEED, CR CAT PREP, LP SEPARATION, …) zijn ongewijzigd en gebruiken nog de oude zwevende kleppen.
 * Tests: 85 (nieuw: kleppen-op-lijn, oriëntatie, poortdoelen, `place()`/`ln()`).
+
+
+## v0.15 – PFD-controle (sectie 20–50)
+- Alle equipment-tags aangepast aan de INEOS PFD's (zie `docs/PFD_vergelijking.md`): V-4002A/B, S-4009, S-4001A/B, S-4013A/B, S-4011, S-4012A/B, C-4001A/B, E-4001/4002, T-5001/5002/5004, E-5004 enz.
+- Nieuwe schermen: CATACT (PFD 201), TREAT (comonomeer-/isobutaanbehandelaars, E-5013, additieftank V-5002). Herbouwd: SAS, HPSR, DEGAS, PFH (nu PK-4001 powder conveying), SFL, LPSRC, SOLV, LSR, INTERM, SLURRY (J-3001).
+- Nog te doen: PFD 601–912 (extruder, pelletizing, utilities).

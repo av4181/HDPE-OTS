@@ -4,7 +4,7 @@ import { SKETCHES } from '../src/scenarios/screens';
 import { CORNER_CLEAR, ln, place, segments } from '../src/scenarios/flow';
 import type { Item } from '../src/scenarios/sketch';
 
-const IDS = ['FEED', 'CRPREP', 'SLURRY', 'SAS', 'DEGAS', 'PFH', 'LPSEP', 'ADDIT', 'EXTR', 'FLARE', 'UTIL', 'SFL', 'HPSR', 'LPSRC', 'SOLV', 'LSR', 'ANAL'];
+const IDS = ['FEED', 'CRPREP', 'SLURRY', 'SAS', 'DEGAS', 'PFH', 'LPSEP', 'ADDIT', 'EXTR', 'FLARE', 'UTIL', 'SFL', 'HPSR', 'LPSRC', 'SOLV', 'LSR', 'ANAL', 'TREAT', 'CATACT'];
 /** alle display-ids waarnaar een poort mag verwijzen (schetsschermen + met de hand gebouwde schermen) */
 const TARGETS = new Set([...IDS, 'OVERVIEW', 'CAT', 'COCAT', 'REACT', 'RXF1', 'RXF2', 'INTERM', 'REACT1', 'REACT2', 'COOL']);
 

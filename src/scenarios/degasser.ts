@@ -7,7 +7,7 @@ import type { ReactorProcess } from './reactorProcess';
 import { SasSequence, type SasIO } from './sasSequence';
 
 /**
- * Degassing: HP-separator V-4001 → twee lock-hoppers S-44001A/B (SAS) → degasser V-4003.
+ * Degassing: HP-separator V-4001 → twee lock-hoppers V-4002A/B (SAS) → degasser V-4003.
  * Modellen (src/model): TwoPhaseVessel (V-4001, V-4003), LockHopper (SAS), gasFlow (kleppen).
  * Klepmapping (SAS-sequentie rev B → tags van dit scherm):
  *   XV-E pressurisation = UZV-40101A / UZV-40104B     XV-A top fill  = UZV-40102A / UZV-40105A

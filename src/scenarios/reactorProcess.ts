@@ -3,7 +3,7 @@
  *
  *   reactie (3558 kJ/kg PE)  →  reactorslurry (T)  →  dubbele mantel (UA_j, ε-NTU)  →  koelmiddel (gedemineraliseerd water)
  *
- * Het koelcircuit zelf (pomp P-3004A/B, plaatkoelers E-3002A/B, bypass, regelaars) zit in coolingLoop.ts; de reactor krijgt daar
+ * Het koelcircuit zelf (pomp P-3004A/B, plaatkoelers E-3002, bypass, regelaars) zit in coolingLoop.ts; de reactor krijgt daar
  * de aanvoertemperatuur Ts en het mantelflow F van en geeft de afgevoerde warmte terug.
  * - Productie Rp komt uit de Ziegler-Natta kinetiek (src/model/zieglerModel.ts = repo av4181/Ziegler) in een CSTR (zieglerReactor.ts).
  * - KILL (CO-gas) vernietigt de katalysatoractiviteit (latched tot instructeur reset).

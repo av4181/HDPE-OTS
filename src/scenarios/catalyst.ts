@@ -120,7 +120,7 @@ export function buildCatalyst(seed = 7): Catalyst {
   ce.addCause('I-3002', 'Reactors Kill', ['close FV-30060', 'Trip P-3008A', 'Trip P-3008B', 'Close XV-30061', 'Close XV-30063']);
   let pumpsWereRunning = true; // S-3012-3 bewaakt een uitval, niet de gestopte beginstand
   ce.addCause('S-3012-3', 'P-3008A and P-3008B stopped', ['close FV-30060', 'Close XV-30062'], () => dc['P-3008A'].pv !== 1 && dc['P-3008B'].pv !== 1 && dc['P-3008A'].sp === 0 && dc['P-3008B'].sp === 0 && pumpsWereRunning);
-  ce.addCause('_LALL50263', 'Lean ISO degasser C-5002 level low-low (450KS-120)', ['FMC FIC-30061', 'Close XV-30062', 'Close LIR flush (FV-30040 / KSV top, bottom)']);
+  ce.addCause('_LALL50263', 'Lean ISO degasser T-5002 level low-low (450KS-120)', ['FMC FIC-30061', 'Close XV-30062', 'Close LIR flush (FV-30040 / KSV top, bottom)']);
   plant.onPost(() => {
     if (dc['P-3008A'].pv === 1 || dc['P-3008B'].pv === 1) pumpsWereRunning = true;
     else if (dc['P-3008A'].sp === 0 && dc['P-3008B'].sp === 0 && !ce.effectActive('close FV-30060')) pumpsWereRunning = false;

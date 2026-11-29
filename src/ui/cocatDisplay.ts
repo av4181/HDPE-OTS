@@ -25,7 +25,7 @@ export const cocatDisplay: DisplayDef = {
       vessel(280, 250, 40, 62), f15, lab(330, 244, 'V-3015 Feed', 'glabel b'),
       vessel(620, 250, 40, 62), f16, lab(670, 244, 'V-3016 Feed', 'glabel b'),
       vessel(1000, 123, 40, 62), lab(1052, 160, 'V-3017 Vent Seal', 'glabel b'),
-      lab(1140, 245, 'Emergency Burn Pit', 'glabel', 'middle'), s('path', { d: 'M 1110 171 L 1110 225 L 1170 225 L 1170 171', class: 'vessel', fill: 'none' }),
+      lab(1140, 245, 'Sand pit (emergency burn pit)', 'glabel', 'middle'), s('path', { d: 'M 1110 171 L 1110 225 L 1170 225 L 1170 171', class: 'vessel', fill: 'none' }),
       s('rect', { x: 975, y: 273, width: 90, height: 46, rx: 22, class: 'vessel' }), lab(1020, 300, 'Waste CoCat', 'glabel b', 'middle'),
       lab(160, 80, 'Vent / N2 header', 'glabel dim'),
     );
@@ -56,6 +56,8 @@ export const cocatDisplay: DisplayDef = {
     add(aiGem(app, 'WI-30383', 1075, 282));
     add(pidGem(app, 'FIC-30080', 960, 420)); add(aiGem(app, 'FT-30080', 960, 490)); add(aiGem(app, 'PI-30416', 1175, 552));
     add(pidGem(app, 'FIC-30081', 960, 620)); add(aiGem(app, 'FT-30081', 960, 690)); add(aiGem(app, 'PI-30415', 1175, 752));
+    // PFD 304: mobiele mineraaloliepomp P-3011 (injectie op de co-katalysatorleidingen)
+    svg.append(s('circle', { cx: 560, cy: 640, r: 16, class: 'vessel' }), lab(520, 680, 'P-3011 Mineral oil mobile pump', 'glabel b'), lab(520, 696, '(connection for mineral oil injection)', 'glabel dim'));
     k.legend(); k.badge(2);
     stage.prepend(svg);
     return {

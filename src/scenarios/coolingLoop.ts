@@ -2,7 +2,7 @@
  * Reactorkoelsysteem (04.03 Reactor cooling system / Innovene S TMG rev2):
  *
  *   V-3002 → P-3004A/B (ÉÉN pomp voor beide reactoren, één stand-by) → per reactor splitsing:
- *       koelerkant (TZV, via plaatkoelers E-3002A/B)  +  bypass (FZV)  → gemengde aanvoer naar de mantel
+ *       koelerkant (TZV, via plaatkoelers E-3002)  +  bypass (FZV)  → gemengde aanvoer naar de mantel
  *   mantel → hot return → terug naar de pomp.
  *
  * Regeling per reactor (enkel de koelmiddelkant van de reactor wordt geregeld):
@@ -145,13 +145,13 @@ export function addCoolingLoop(plant: Plant, dc: Record<string, DiscreteDevice>,
       H.register({ module: p.tag, path: `${p.tag}/PID1/OUT.CV`, label: 'OUT', eu: '%', lo: 0, hi: 100, get: () => p.out });
     }
   });
-  // gemeenschappelijke instrumenten (E-3002A/B, strainer, E-3003)
+  // gemeenschappelijke instrumenten (E-3002, strainer, E-3003)
   const C = mods.C;
-  ai(C, 'COOLSYS', 'TI-30228', 'E-3002A/B cold coolant outlet temperature', '°C', 0, 100, () => loop.Tco);
-  ai(C, 'COOLSYS', 'TI-30229', 'E-3002A/B hot coolant inlet temperature (mixed hot return)', '°C', 0, 100, () => loop.Tmix);
-  ai(C, 'COOLSYS', 'TI-30124', 'Cooling water supply to E-3002A/B (CWS, cooling tower)', '°C', 0, 60, () => loop.tcw);
-  ai(C, 'COOLSYS', 'TI-30125', 'Cooling water return from E-3002A/B (CWR)', '°C', 0, 80, () => loop.cwr);
-  ai(C, 'COOLSYS', 'FI-30230', 'Cooling water flow to E-3002A/B (constant)', 'm³/h', 0, 2000, () => loop.cwFlow, [], 0);
+  ai(C, 'COOLSYS', 'TI-30228', 'E-3002 cold coolant outlet temperature', '°C', 0, 100, () => loop.Tco);
+  ai(C, 'COOLSYS', 'TI-30229', 'E-3002 hot coolant inlet temperature (mixed hot return)', '°C', 0, 100, () => loop.Tmix);
+  ai(C, 'COOLSYS', 'TI-30124', 'Cooling water supply to E-3002 (CWS, cooling tower)', '°C', 0, 60, () => loop.tcw);
+  ai(C, 'COOLSYS', 'TI-30125', 'Cooling water return from E-3002 (CWR)', '°C', 0, 80, () => loop.cwr);
+  ai(C, 'COOLSYS', 'FI-30230', 'Cooling water flow to E-3002 (constant)', 'm³/h', 0, 2000, () => loop.cwFlow, [], 0);
   ai(C, 'COOLSYS', 'PDI-30225', 'P-3004A/B suction strainer differential pressure', 'bar', 0, 2, () => loop.strainerDp * ((loop.F[0] + loop.F[1]) / 2800) ** 2, [{ param: 'HI_ALM', limit: 0.5, priority: 'WARNING' }], 2);
   const steam = plant.addModule(new DD(ctx, 'XV-30221', 'E-3003 start-up heater low-pressure steam valve', 'COOLSYS', 'VALVE', VALVE_CFG, 0));
   dc['XV-30221'] = steam; C.push('XV-30221');

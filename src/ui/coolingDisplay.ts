@@ -9,11 +9,11 @@ const lab = (x: number, y: number, t: string, cls = 'glabel', anchor = 'start'):
 
 /**
  * L2: Reactor cooling system (04.03 / Innovene S TMG).
- * V-3002 surge tank → P-3004A/B → per reactor: koelerkant (E-3002A/B, regelklep TZV) + bypass (FZV) → mengpunt → mantel → hot return → V-3002.
+ * V-3002 surge tank → P-3004A/B → per reactor: koelerkant (E-3002, regelklep TZV) + bypass (FZV) → mengpunt → mantel → hot return → V-3002.
  * Koelwaterzijde van E-3002 = constante stroom vanuit de koeltoren. E-3003 = opstartverwarmer (LS-stoom).
  */
 export const reactorCooling: DisplayDef = {
-  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling System – surge tank V-3002, pumps P-3004A/B, coolers E-3002A/B', revisions: ['REV.4  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'COOLSYS'], level: 2, parent: 'OVERVIEW',
+  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling System – surge tank V-3002, pumps P-3004A/B, cooler E-3002', revisions: ['REV.4  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'COOLSYS'], level: 2, parent: 'OVERVIEW',
   build(app) {
     const W = 1440, H = 1030;
     const { outer, stage } = makeStage(W, H);
@@ -25,19 +25,17 @@ export const reactorCooling: DisplayDef = {
     const fill = s('rect', { x: cx - 5, y: vy + vh - 12, width: 10, height: 0, class: 'tank-fill' });
     // ---- vaten en apparaten (onder de leidingen) ----
     svg.append(
-      lab(20, 28, 'Reactor coolant system – R-3001 / R-3002 share one circulation pump (P-3004A/B) and one cooler set (E-3002A/B)', 'glabel b'),
+      lab(20, 28, 'Reactor coolant system – R-3001 / R-3002 share one circulation pump (P-3004A/B) and one reactor coolant cooler (E-3002)', 'glabel b'),
       s('rect', { x: vx, y: vy, width: vw, height: vh, rx: 40, class: 'vessel' }), s('rect', { x: cx - 6, y: vy + 12, width: 12, height: vh - 24, class: 'lvl-track' }), fill,
       lab(cx + 62, vy + vh + 4, 'V-3002 surge tank', 'glabel b'),
       lab(cx + 60, 112, 'N2  0.5 barg', 'glabel dim'),
       s('polygon', { points: `${vx + vw + 4},${vy + 14} ${vx + vw + 30},${vy + 14} ${vx + vw + 17},${vy + 34}`, class: 'pipe-arrow' }), lab(vx + vw + 36, vy + 28, 'PSV-30221', 'glabel dim'),
       lab(20, 150, 'Polished water (DMW make-up)', 'glabel dim'),
-      ...[190, 290].flatMap((cy, i) => [
-        s('rect', { x: 600, y: cy - 40, width: 120, height: 80, class: 'vessel' }),
-        ...[0, 1, 2, 3, 4, 5, 6].map((j) => s('line', { x1: 616 + j * 16, y1: cy - 36, x2: 616 + j * 16, y2: cy + 36, class: 'plate' })),
-        lab(726, cy + 28, `E-3002${i === 0 ? 'A' : 'B'}`, 'glabel b'),
-      ]),
+      s('rect', { x: 600, y: 150, width: 120, height: 180, class: 'vessel' }),
+      ...[0, 1, 2, 3, 4, 5, 6].map((j) => s('line', { x1: 616 + j * 16, y1: 154, x2: 616 + j * 16, y2: 326, class: 'plate' })),
+      lab(726, 318, 'E-3002', 'glabel b'),
       lab(600, 90, 'CWS – cooling tower (constant flow)', 'glabel b'), lab(668, 378, 'CWR', 'glabel b'),
-      s('rect', { x: 560, y: 570, width: 150, height: 40, rx: 18, class: 'vessel' }), lab(635, 632, 'E-3003 start-up heater', 'glabel b', 'middle'), lab(500, 566, 'LS steam', 'glabel dim'),
+      s('rect', { x: 560, y: 570, width: 150, height: 40, rx: 18, class: 'vessel' }), lab(635, 632, 'E-3003 reactor start-up heater', 'glabel b', 'middle'), lab(500, 566, 'LS steam', 'glabel dim'),
     );
     // ---- stikstof, make-up ----
     k.line('n2', [cx, 44, cx, vy + 3], [{ tag: 'PIC-30222', cv: 'PIC-30222', l: 'PV-30220B', f: 0.5 }]);
@@ -49,7 +47,7 @@ export const reactorCooling: DisplayDef = {
     k.line('pw', [pb.x + 17, pb.y, 480, pb.y, 480, 190], [], { arr: true });
     k.line('pw', [pa.x + 17, pa.y, 480, pa.y]);
     k.pump('P-3004A', pa.x, pa.y); k.pump('P-3004B', pb.x, pb.y);
-    // ---- plaatkoelers E-3002A/B ----
+    // ---- plaatkoeler E-3002 ----
     k.line('pw', [480, 190, 600, 190]); k.line('pw', [480, 290, 600, 290]);
     k.line('pw', [720, 190, 780, 190, 780, 350]); k.line('pw', [720, 290, 780, 290]);
     k.line('pw', [660, 100, 660, 150]); k.line('pw', [660, 230, 660, 250]); k.line('pw', [660, 330, 660, 360], [], { arr: true });

@@ -16,7 +16,7 @@ function feeder(L: 'A' | 'B' | 'C' | 'D', x: number, n: number): Item[] {
   ];
 }
 export const additivesScreen: Sketch = {
-  id: 'ADDIT', nav: 'RESIN ADDITIVES', title: 'Resin additives – powder receiver V-6001 and additive feeders', unit: 'ADDIT', w: 1218, h: 735,
+  id: 'ADDIT', nav: 'RESIN ADDITIVES', title: 'Resin additives – powder feed silo 1-V-6001 and additive feeders', unit: 'ADDIT', w: 1218, h: 735,
   items: [
     Z(415, 66, 575, 135, 'Feeder'), 
     T(500, 80, 'V-6002A', 'glabel b'), T(620, 80, 'V-6002B', 'glabel b'), T(740, 80, 'V-6002C', 'glabel b'), T(860, 80, 'V-6002D', 'glabel b'),
@@ -24,7 +24,7 @@ export const additivesScreen: Sketch = {
     T(430, 112, 'Start/Stop', 'glabel dim'), T(430, 136, 'Mode · Emptying · Refill · Additive: operate via the faceplate pull-down list', 'glabel dim'),
     xs(290, 108, 'K-6007'), V(250, 125, 70, 35, 'X-6010', 'box'), ai('PDI-60085', 190, 120),
     port(3, 300, 'NL', 'r'), pic('FIC-60001', 5, 215), cv('FIC-60001', 45, 280, 'FCV-60001'), pic('PIC-60016', 5, 195), ai('PCV-60016A', 5, 190),
-    V(125, 320, 80, 160, 'V-6001', 'hop'), V(172, 295, 25, 30, 'S-44006A/B', 'tank'), port(3, 390, 'Q-44004 Granular Resin', 'r'),
+    V(125, 320, 80, 160, '1-V-6001', 'hop'), V(172, 295, 25, 30, '1-S-6002', 'tank'), port(3, 390, 'Q-4004 Granular Resin', 'r'),
     port(3, 440, 'NL', 'r'), pic('FIC-60007', 5, 440), cv('FIC-60007', 45, 460, 'FCV-60007'), ai('QI-60010', 190, 355, 'O2'), ai('TTE-60000', 120, 385), ai('WI-60001', 170, 450),
     xv('UZV-60141', 135, 490), sel('HS-60021', 60, 535), ai('SI-60021', 50, 565), pic('FIC-60160', 5, 605), pic('SC-60011', 115, 725), mot('HS-60011', 240, 690), T(10, 668, 'Startup flow control: Mode', 'glabel dim'),
     ...feeder('A', 310, 1), ...feeder('B', 560, 2), ...feeder('C', 805, 3), ...feeder('D', 1050, 4),

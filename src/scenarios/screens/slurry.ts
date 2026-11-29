@@ -1,7 +1,7 @@
 import { port, V, HX, T, ai, pic, sel, type Item, type Sketch } from '../sketch';
 import { ln, pump, shiftY } from '../flow';
 
-/** één hydrocyclone-straat: reactor-uitgang → hydrocycloon S-3001 → slurryverwarmer E-3001 → V-3103 → pomp → V-4001 */
+/** één hydrocyclone-straat (PFD 303): reactor-uitgang → hydrocycloon S-3001 → slurryverwarmer E-3001 → V-4001 */
 function strip(S: 'A' | 'B', ox: number, rx: 'REACT1' | 'REACT2', rn: string): Item[] {
   const a = S === 'A' ? 1 : 2, f = S === 'A';
   const t = (id: string): string => id.replace('#', String(a));
@@ -22,15 +22,15 @@ function strip(S: 'A' | 'B', ox: number, rx: 'REACT1' | 'REACT2', rn: string): I
     ...ln('ste', [o(38), 362, o(184), 362], [{ tag: `TIC-40${f ? 202 : 212}`, cv: `TIC-40${f ? 202 : 212}`, l: `TCV-40${f ? 202 : 212}`, x: o(120), y: 362 }], { arr: true }), port(o(4), 354, 'Steam', 'r'),
     pic(`TIC-40${f ? 202 : 212}`, o(4), 385, 'Heat exchanger temperature'),
     ...ln('pw', [o(216), 362, o(300), 362], [], { arr: true }), port(o(304), 354, 'Condensate', 'r'),
-    ...ln('hc', [o(200), 378, o(200), 440]), V(o(176), 440, 48, 50, `V-3103${S}`, 'tank'),
-    pic(`LIC-30${f ? 210 : 211}`, o(250), 440, 'V-3103 level controller'),
-    ...ln('hc', [o(200), 490, o(200), 540, o(270), 540]), ...pump(o(290), 540, `P-3103${S}`, `HS-30${a}44`),
-    ...ln('hc', [o(306), 540, o(470), 540, o(470), 600], [{ tag: `LIC-30${f ? 210 : 211}`, cv: `LIC-30${f ? 210 : 211}`, l: `LCV-30${f ? 210 : 211}`, x: o(390), y: 540 }], { arr: true }),
+    // PFD 303: heater-uitgang (E3001AOUT/BOUT, TC op de stoomklep) gaat rechtstreeks naar V-4001
+    ...ln('hc', [o(200), 378, o(200), 540, o(470), 540, o(470), 600], [{ tag: `TIC-40${f ? 203 : 213}`, x: o(200), y: 450 }], { arr: true }), ai(`TI-30${a}95`, o(230), 470, 'Heater outlet temperature'),
     port(o(436), 606, 'To HP separator V-4001', 'r', 'SAS'),
   ];
 }
 export const slurryScreen: Sketch = {
-  id: 'SLURRY', nav: 'HYDROCYCLONES', title: 'Hydrocyclones S-3001A/B and slurry heaters E-3001A/B', unit: 'SLURRY', w: 1130, h: 760, level: 2, parent: 'OVERVIEW',
+  id: 'SLURRY', nav: 'HYDROCYCLONES', title: 'Hydrocyclones S-3001A/B, slurry heaters E-3001A/B and steam desuperheater J-3001', unit: 'SLURRY', w: 1130, h: 810, level: 2, parent: 'OVERVIEW',
   items: shiftY([...strip('A', 10, 'REACT1', 'R-3001'), ...strip('B', 570, 'REACT2', 'R-3002'),
-    T(470, 650, 'Heater selection', 'glabel dim'), sel('HS-30176', 470, 660, 'E-3001A/B selection'), pic('FDIC-30202', 560, 655, 'Flush flow differential')], 30),
+    V(560, 690, 70, 40, 'J-3001 Steam desuperheater', 'box'), ...ln('ste', [480, 700, 560, 700], [], { arr: true }), port(446, 692, 'LS (low pressure steam)', 'r'),
+    ...ln('pw', [595, 800, 595, 730], [], { arr: true }), port(561, 806, 'DMW (desuperheating water)', 'r'), ...ln('ste', [630, 710, 740, 710], [], { arr: true }), port(746, 702, 'VLS to E-3001A/B', 'r'),
+    T(300, 642, 'Heater selection', 'glabel dim'), sel('HS-30176', 300, 650, 'E-3001A/B selection'), pic('FDIC-30202', 560, 655, 'Flush flow differential')], 30),
 };

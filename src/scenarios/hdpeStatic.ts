@@ -141,13 +141,15 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
   pid(I, 'FIC-30291', 'Transfer flow to R-3002', 'm³/h', 0, 100, 28, 42);
   pid(I, 'PIC-30303', 'Intermediate treatment pressure controller', 'barg', 0, 50, 9.5, 40);
   ai(I, 'TI-30303', 'Intermediate treatment temperature', '°C', 0, 120, 62, 1);
-  motor(I, 'P-3005', 'Intermediate pump P-3005', 1);
-  motor(I, 'P-3006', 'Intermediate pump P-3006', 0);
-  motor(I, 'P-3007', 'Intermediate pump P-3007', 1);
+  pid(I, 'FIC-30310', 'S-3005 hydrocyclone pump recycle flow to R-3001', 'm³/h', 0, 100, 10, 40);
+  pid(I, 'PIC-30311', 'S-3005 hydrocyclone underflow pressure control (PC-R-3001)', 'barg', 0, 50, 35, 40);
+  motor(I, 'P-3005', 'Intermediate treatment hydrocyclone pump P-3005', 1);
+  motor(I, 'P-3006', '1st intermediate treatment pump P-3006', 1);
+  motor(I, 'P-3007', '2nd intermediate treatment pump P-3007', 1);
   motor(I, 'M-3004', 'V-3004 agitator', 1);
   valve(I, 'UZV-30231', 'V-3004 inlet valve', 1);
   valve(I, 'UZV-30041', 'V-3004 outlet valve', 1);
-  valve(I, 'XV-30511', 'S-3005 filter inlet valve', 1);
+  valve(I, 'XV-30511', 'S-3005 hydrocyclone inlet valve', 1);
 
   const desc: Record<string, string> = {
     COCAT: 'Co-catalyst system (containers, V-3015/V-3016, P-3009/P-3010)', R3001: 'Reactor R-3001', R3002: 'Reactor R-3002', INTERM: 'Intermediate treatment (V-3004, P-3005/6/7)',

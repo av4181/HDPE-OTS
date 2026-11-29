@@ -130,7 +130,7 @@ export const reactor2Display = detail(2);
 export const reactorOverview: DisplayDef = {
   id: 'REACT', nav: 'REACTORS', title: 'Reactors R-3001 / R-3002', revisions: ['REV.2  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'INTERM', 'COOLSYS'], level: 2, parent: 'OVERVIEW',
   build(app) {
-    const W = 1500, H = 800;
+    const W = 1500, H = 880;
     const { outer, stage } = makeStage(W, H);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
     const gems: import('./gems').Gem[] = [];
@@ -165,6 +165,11 @@ export const reactorOverview: DisplayDef = {
     k.line('hc', [450, 235, 600, 235], [], { arr: true }); k.connector(610, 227, 'To Intermediate Treatment', 'INTERM');
     k.connector(760, 262, 'From Intermediate Treatment', 'INTERM', 'r'); k.line('hc', [794, 270, 950, 270], [], { arr: true });
     k.line('hc', [1150, 235, 1310, 235], [], { arr: true }); k.connector(1320, 227, 'To Hydrocyclones', 'SLURRY', 'r');
+    // dump tank V-3014: ontvangt de reactor-drains (UZV-30131 / UZV-30171)
+    svg.append(s('path', { d: 'M 690 640 L 810 640 L 810 730 L 765 780 L 735 780 L 690 730 Z', class: 'vessel' }), lab(830, 700, 'V-3014 Dump tank', 'glabel b'));
+    k.line('hc', [395, 450, 395, 700, 690, 700], [{ tag: 'UZV-30131', x: 395, y: 660 }], { arr: true });
+    k.line('hc', [1095, 450, 1095, 700, 810, 700], [{ tag: 'UZV-30171', x: 1095, y: 660 }], { arr: true });
+    k.line('hc', [750, 780, 750, 840], [], { arr: true }); k.connector(716, 846, 'HPF', undefined, 'r');
     k.legend(); k.badge(2);
     stage.prepend(svg);
     return { el: outer, gems, update: () => undefined };
@@ -181,36 +186,54 @@ export const intermDisplay: DisplayDef = {
     const gems: import('./gems').Gem[] = [];
     const k = flowKit(app, svg, stage, gems);
     const add = k.add;
-    const oos = s('text', { x: 40, y: 840, class: 'oos-mark' }, 'OOS');
+    const oos = s('text', { x: 40, y: 880, class: 'oos-mark' }, 'OOS');
+    const lab2 = (x: number, y: number, t: string, c = 'glabel b'): SVGElement => lab(x, y, t, c);
     svg.append(
-      s('rect', { x: 540, y: 250, width: 140, height: 240, rx: 30, class: 'vessel' }), lab(560, 300, 'V-3004', 'glabel b'),
+      // V-3004 + roerwerk
+      s('rect', { x: 540, y: 250, width: 140, height: 240, rx: 30, class: 'vessel' }), lab2(560, 300, 'V-3004'),
       s('path', { d: 'M 610 235 L 610 395 M 580 395 L 640 395 M 580 380 L 640 380', stroke: '#1b2a4a', 'stroke-width': 3, fill: 'none' }), oos,
-      lab(20, 30, 'Intermediate treatment: reactor R-3001 slurry is treated in V-3004 before it is fed to R-3002', 'glabel b'),
+      // S-3005 hydrocycloon
+      s('path', { d: 'M 215 90 L 275 90 L 275 120 L 255 165 L 235 165 L 215 120 Z', class: 'vessel' }), lab2(285, 110, 'S-3005'),
+      // T-3001 scrubber (bimodal) + E-3005 condensor
+      s('rect', { x: 930, y: 130, width: 60, height: 230, rx: 10, class: 'vessel' }), lab2(1000, 250, 'T-3001'),
+      ...[170, 210, 250, 290].map((y) => s('line', { x1: 930, y1: y, x2: 990, y2: y, class: 'plate' })),
+      s('rect', { x: 1030, y: 110, width: 30, height: 40, class: 'vessel' }), lab2(1020, 178, 'E-3005'),
+      // S-3004 flash slurry sampler
+      s('rect', { x: 910, y: 610, width: 60, height: 50, rx: 8, class: 'vessel' }), lab2(980, 640, 'S-3004'),
+      // dubbele pompen P-3006 → P-3007 (in serie)
+      lab(20, 905, 'Intermediate treatment (bimodal case only): R-3001 slurry is treated in V-3004 before it is fed to R-3002', 'glabel b'),
     );
-    add(selectorGem(app, 'HS-30500', 20, 50, ['In service', 'OOS']));
-    // slurry van R-3001 → UZV-30231 → V-3004
-    k.connector(20, 152, 'From R-3001', 'REACT1', 'r');
-    k.line('hc', [54, 160, 610, 160, 610, 250], [{ tag: 'UZV-30231', x: 300, y: 160 }], { arr: true });
-    // wasstromen
-    k.line('sol', [54, 270, 540, 270], [{ tag: 'FIC-30284', cv: 'FIC-30284', l: 'FCV-30284', x: 300, y: 270 }], { arr: true }); k.connector(20, 262, 'Wash / diluent', undefined, 'r');
+    add(selectorGem(app, 'HS-30500', 1100, 520, ['In service', 'OOS']));
+    // hydrocycloon S-3005: slurry van R-3001 → S-3005; overloop via pomp P-3005 terug naar R-3001; onderloop naar V-3004
+    k.connector(20, 102, 'From R-3001', 'REACT1', 'r');
+    k.line('hc', [54, 110, 215, 110], [{ tag: 'XV-30511', x: 170, y: 110 }], { arr: true });
+    k.line('sol', [245, 90, 245, 50, 383, 50]); k.pump('P-3005', 400, 50);
+    k.line('sol', [417, 50, 700, 50], [{ tag: 'FIC-30310', cv: 'FIC-30310', l: 'FCV-30310', x: 560, y: 50 }], { arr: true });
+    k.connector(706, 42, 'Recycle to R-3001', 'REACT1'); add(pidGem(app, 'FIC-30310', 610, 70));
+    k.line('hc', [245, 165, 245, 200], [{ tag: 'PIC-30311', cv: 'PIC-30311', l: 'PCV-30311', x: 245, y: 182 }]); add(pidGem(app, 'PIC-30311', 310, 112));
+    // directe slurry van R-3001 → UZV-30231 → V-3004 (V3004IN)
+    k.connector(20, 192, 'From R-3001', 'REACT1', 'r');
+    k.line('hc', [54, 200, 610, 200, 610, 250], [{ tag: 'UZV-30231', x: 520, y: 200 }], { arr: true });
+    // HSR-wasstroom (V3004HSR) en additief
+    k.line('sol', [54, 270, 540, 270], [{ tag: 'FIC-30284', cv: 'FIC-30284', l: 'FCV-30284', x: 300, y: 270 }], { arr: true }); k.connector(20, 262, 'HSR from P-5001A/B (PFD 302)', undefined, 'r');
     k.line('cat', [54, 370, 540, 370], [{ tag: 'FIC-30286', cv: 'FIC-30286', l: 'FCV-30286', x: 300, y: 370 }], { arr: true }); k.connector(20, 362, 'Additive', undefined, 'r');
-    add(pidGem(app, 'FIC-30284', 100, 190)); add(pidGem(app, 'FIC-30286', 100, 400));
-    // roerwerk
+    add(pidGem(app, 'FIC-30284', 90, 290)); add(pidGem(app, 'FIC-30286', 90, 400));
+    // roerwerk M-3004
     add(motorGem(app, 'M-3004', 720, 250));
-    // ontlasting naar fakkel (PIC-30303)
-    k.line('gas', [660, 250, 660, 190, 900, 190], [{ tag: 'PIC-30303', cv: 'PIC-30303', l: 'PCV-30303', x: 780, y: 190 }], { arr: true }); k.connector(906, 182, 'To flare', 'FLARE');
-    add(pidGem(app, 'PIC-30303', 800, 80)); add(aiGem(app, 'TI-30303', 900, 250));
-    add(pidGem(app, 'LIC-30282', 760, 340)); add(aiGem(app, 'QI-30260', 760, 420));
-    // bodem: UZV-30041 → pompen P-3005/6/7 parallel → FIC-30291 → R-3002
-    k.line('hc', [610, 490, 610, 800], [{ tag: 'UZV-30041', x: 610, y: 530 }]);
-    const rows = [{ y: 580, p: 'P-3005' }, { y: 690, p: 'P-3006' }, { y: 800, p: 'P-3007' }];
-    for (const r of rows) {
-      k.line('hc', [610, r.y, 760 - 17, r.y]); k.pump(r.p, 760, r.y);
-      k.line('hc', [760 + 17, r.y, 900, r.y]);
-    }
-    k.line('hc', [900, 580, 900, 800]);
-    k.line('hc', [900, 690, 1250, 690], [{ tag: 'FIC-30291', cv: 'FIC-30291', l: 'FCV-30291', x: 1060, y: 690 }], { arr: true });
-    k.connector(1256, 682, 'To R-3002', 'REACT2'); add(pidGem(app, 'FIC-30291', 1000, 590));
+    // V-3004 jacket: VLS
+    k.line('ste', [54, 440, 540, 440], [], { arr: true }); k.connector(20, 432, 'VLS (jacket)', undefined, 'r');
+    // damp van V-3004 → scrubber T-3001 → E-3005 → PC → E-5010 (PFD 502)
+    k.line('gas', [660, 250, 660, 190, 930, 190]);
+    k.line('gas', [960, 130, 960, 90, 1045, 90, 1045, 110]);
+    k.line('gas', [1060, 130, 1250, 130], [{ tag: 'PIC-30303', cv: 'PIC-30303', l: 'PCV-30303', x: 1150, y: 130 }], { arr: true }); k.connector(1256, 122, 'To E-5010 (PFD 502)', 'LPSRC'); add(pidGem(app, 'PIC-30303', 1190, 40));
+    add(aiGem(app, 'TI-30303', 900, 400)); add(pidGem(app, 'LIC-30282', 760, 340)); add(aiGem(app, 'QI-30260', 760, 420));
+    // bodem: UZV-30041 → P-3006 → P-3007 (in serie) → FIC-30291 → R-3002
+    k.line('hc', [610, 490, 610, 800, 743, 800], [{ tag: 'UZV-30041', x: 610, y: 530 }]);
+    k.pump('P-3006', 760, 800);
+    k.line('hc', [777, 800, 843, 800]); k.pump('P-3007', 860, 800);
+    k.line('hc', [877, 800, 1250, 800], [{ tag: 'FIC-30291', cv: 'FIC-30291', l: 'FCV-30291', x: 1060, y: 800 }], { arr: true });
+    k.line('hc', [940, 800, 940, 660], [], { arr: true });
+    k.connector(1256, 792, 'To R-3002', 'REACT2'); add(pidGem(app, 'FIC-30291', 1000, 700));
     k.legend(); k.badge(2);
     stage.prepend(svg);
     return { el: outer, gems, update: () => { oos.setAttribute('class', 'oos-mark' + (app.plant.dc('HS-30500').pv === 1 ? ' hidden' : '')); } };
