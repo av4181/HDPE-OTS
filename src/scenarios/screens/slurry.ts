@@ -1,28 +1,36 @@
-import { PT, P, PD, port, V, HX, PU, CO, T, Z, ai, pic, xv, mot, sel, cv, type Item, type Sketch } from '../sketch';
+import { port, V, HX, T, ai, pic, sel, type Item, type Sketch } from '../sketch';
+import { ln, pump, shiftY } from '../flow';
 
-/** Rx Slurry: slurry-uitgangen van R-3001/R-3002 (isobutaan + PE-solids) via hydrocyclonen S-3001A/B en E-3001A/B naar het degassing-systeem. Dia 6. */
-function line(S: 'A' | 'B', oy: number): Item[] {
-  const a = S === 'A' ? 1 : 2;
-  const y = (v: number) => v + oy;
-  const e = S === 'A' ? '' : '';
+/** één hydrocyclone-straat: reactor-uitgang → hydrocycloon S-3001 → slurryverwarmer E-3001 → V-3103 → pomp → V-4001 */
+function strip(S: 'A' | 'B', ox: number, rx: 'REACT1' | 'REACT2', rn: string): Item[] {
+  const a = S === 'A' ? 1 : 2, f = S === 'A';
+  const t = (id: string): string => id.replace('#', String(a));
+  const o = (x: number) => x + ox;
   return [
-    port(18, y(95), 'R-3002', 'r'), P(40, y(103), 230, y(103)), pic(`FIC-30${a}81`, 60, y(75), 'Hydrocyclone overflow flow'), ai(`QI-30${a}81`, 85, y(118)), ai(`PI-30${a}81`, 235, y(135)),
-    mot(`HS-30${a}43`, 245, y(90), `P-3003${S} start/stop`), PU(235, y(105), `P-3003${S}`), pic(`SIC-30${a}43`, 285, y(98)),
-    port(18, y(165), 'R-3002', 'r'), PT(40, y(175), 232, y(175)),
-    V(208, y(170), 56, 80, `S-3001${S}`, 'hop'), xv(`PCV-3017${S === 'A' ? '5A' : '5B'}`, 190, y(235), true),
-    port(18, y(285), 'R-3002', 'r'), PT(40, y(292), 232, y(292), 232, y(250)),
-    pic(`HIC-3017${S === 'A' ? '5A' : '5B'}`, 270, y(262)),
-    PT(232, y(292), 750, y(292)), PT(750, y(292), 1200, y(292)),
-    pic(`FIC-30${a === 1 ? '202' : '212'}`, 530, y(205), 'Flush flow'), cv(`FIC-30${a === 1 ? '202' : '212'}`, 690, y(215), `FCV-30${a === 1 ? '202' : '212'}`), port(497, y(220), 'SLV', 'r'),
-    ai(`PI-30${a === 1 ? '201' : '211'}`, 600, y(263)),
-    V(748, y(265), 18, 130, `E-3001${S}`, 'box'), V(762, y(375), 28, 40, `V-3103${S}`, 'tank'),
-    pic(`LIC-30${a === 1 ? '210' : '211'}`, 700, y(340), 'V-3103 level controller'),
-    PU(822, y(405), `P-3103${S}/P-3203${S}`), cv(`LIC-30${a === 1 ? '210' : '211'}`, 900, y(395), `LCV-30${a === 1 ? '210' : '211'}`), P(790, y(395), 822, y(395), 900, y(395)), port(985, y(390), 'SCLP', 'r'),
-    pic(`TIC-40${a === 1 ? '202' : '212'}`, 970, y(260), 'Heat exchanger temperature'), port(1190, y(284), 'V-4001', 'l'),
-  ].filter((i) => !(i.t === 'g' && i.k === 'xv' && /PCV/.test(i.tag))).concat([cv(`HIC-3017${S === 'A' ? '5A' : '5B'}`, 190, y(235), `PCV-3017${S === 'A' ? '5A' : '5B'}`)]);
+    port(o(4), 74, `From ${rn} settling legs`, 'r', rx), ...ln('hc', [o(38), 82, o(200), 82, o(200), 130], [], { arr: true }),
+    ai(`QI-30${a}81`, o(30), 112), ai(`PI-30${a}81`, o(30), 146),
+    V(o(176), 130, 48, 80, `S-3001${S}`, 'hop'),
+    // overloop (heldere solvent) via pomp P-3003 + regelklep terug naar de reactor
+    ...ln('sol', [o(224), 148, o(450), 148], [{ tag: `FIC-30${a}81`, cv: `FIC-30${a}81`, l: `FCV-30${a}81`, x: o(390), y: 148 }], { arr: true }), ...pump(o(290), 148, `P-3003${S}`, `HS-30${a}43`),
+    port(o(452), 140, `To ${rn}`, 'r', rx),
+    pic(`SIC-30${a}43`, o(330), 175), pic(`FIC-30${a}81`, o(340), 68),
+    // onderloop (geconcentreerde slurry): PCV, spoeling, verwarmer
+    ...ln('hc', [o(200), 210, o(200), 345], [{ tag: `HIC-30175${S}`, cv: `HIC-30175${S}`, l: `PCV-30175${S}`, x: o(200), y: 245 }]), pic(`HIC-30175${S}`, o(260), 218),
+    port(o(4), 277, 'Flush (SLV)', 'r'), ...ln('sol', [o(38), 285, o(200), 285], [{ tag: `FIC-30${f ? 202 : 212}`, cv: `FIC-30${f ? 202 : 212}`, l: `FCV-30${f ? 202 : 212}`, x: o(110), y: 285 }], { arr: true }),
+    pic(`FIC-30${f ? 202 : 212}`, o(60), 190, 'Flush flow'), ai(`PI-30${f ? 201 : 211}`, o(215), 295),
+    HX(o(200), 362, `E-3001${S}`),
+    ...ln('ste', [o(38), 362, o(184), 362], [{ tag: `TIC-40${f ? 202 : 212}`, cv: `TIC-40${f ? 202 : 212}`, l: `TCV-40${f ? 202 : 212}`, x: o(120), y: 362 }], { arr: true }), port(o(4), 354, 'Steam', 'r'),
+    pic(`TIC-40${f ? 202 : 212}`, o(4), 385, 'Heat exchanger temperature'),
+    ...ln('pw', [o(216), 362, o(300), 362], [], { arr: true }), port(o(304), 354, 'Condensate', 'r'),
+    ...ln('hc', [o(200), 378, o(200), 440]), V(o(176), 440, 48, 50, `V-3103${S}`, 'tank'),
+    pic(`LIC-30${f ? 210 : 211}`, o(250), 440, 'V-3103 level controller'),
+    ...ln('hc', [o(200), 490, o(200), 540, o(270), 540]), ...pump(o(290), 540, `P-3103${S}`, `HS-30${a}44`),
+    ...ln('hc', [o(306), 540, o(470), 540, o(470), 600], [{ tag: `LIC-30${f ? 210 : 211}`, cv: `LIC-30${f ? 210 : 211}`, l: `LCV-30${f ? 210 : 211}`, x: o(390), y: 540 }], { arr: true }),
+    port(o(436), 606, 'To HP separator V-4001', 'r', 'SAS'),
+  ];
 }
 export const slurryScreen: Sketch = {
-  id: 'SLURRY', nav: 'RX SLURRY', title: 'Reactor slurry – hydrocyclones S-3001A/B and slurry heaters E-3001A/B', unit: 'SLURRY', w: 1230, h: 730,
-  items: [...line('A', 0), ...line('B', 342), sel('HS-30176', 395, 380, 'E-3001A/B selection'), pic('FDIC-30202', 480, 372, 'Flush flow differential'),
-    V(1165, 395, 18, 90, 'V-4001', 'tank'), ai('LI-40001', 1140, 495, 'V-4001 level')],
+  id: 'SLURRY', nav: 'HYDROCYCLONES', title: 'Hydrocyclones S-3001A/B and slurry heaters E-3001A/B', unit: 'SLURRY', w: 1130, h: 760, level: 2, parent: 'OVERVIEW',
+  items: shiftY([...strip('A', 10, 'REACT1', 'R-3001'), ...strip('B', 570, 'REACT2', 'R-3002'),
+    T(470, 650, 'Heater selection', 'glabel dim'), sel('HS-30176', 470, 660, 'E-3001A/B selection'), pic('FDIC-30202', 560, 655, 'Flush flow differential')], 30),
 };

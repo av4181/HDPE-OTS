@@ -43,7 +43,7 @@ export class Pid implements SimModule {
     readonly eu: string,
     readonly lo: number,
     readonly hi: number,
-    private pvSource: () => { pv: number; status: Status },
+    public pvSource: () => { pv: number; status: Status },
     specs: LimitSpec[],
     readonly cfg: PidCfg,
     initial: { sp: number; out: number; mode: Mode },

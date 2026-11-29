@@ -114,3 +114,53 @@ Motor Control, Regulatory Control, Trending, Cascade, Unit Alarms, Equipment Mod
 - Instrumenten, kleppen, motoren zijn bedienbaar maar nog niet gekoppeld aan een procesmodel; tags volgen de bestaande conventie (430xxx → 30xxx, 450xxx → 50xxx, …). Verbindingen volgen later.
 - Tabvolgorde = procesvolgorde; het overzicht heeft nu 12 tegels.
 - Nog te doen: V-3009 leegloop/catalystbereiding op het catalyst-feedscherm, piping-details op de nieuwe schermen verfijnen.
+
+## v0.12 (v15) – structuur
+- UI: één bestand per scherm in `src/ui/screens/*Display.ts` (naast `reactorDisplays.ts`); layout-data per scherm in `src/scenarios/screens/*.ts`.
+- Model: één bestand per D-SPICE-element in `src/model/` (nieuw: `hydrocyclone.ts`; TwoPhaseVessel-geometrie zit in `geometry.ts`). Volgende: separator, drum, compressor, heat exchanger stream, flash calculator, column tray/packed stage, adsorber.
+
+## v0.13 (v16) – degasser + SAS-sequentie
+- **Model** (`src/model`): `twoPhaseVessel.ts` (D-SPICE TwoPhaseVessel: gasfase isotherm ideaal gas, poederinventaris/niveau, volatielen-uitdamping met stripfactor, `gasFlow` = klepvergelijking met kritische begrenzing en geregulariseerde √ΔP) en `lockHopper.ts` (SAS-hopper + lekfracties top-/bodemklep).
+- **Proces** (`src/scenarios/degasser.ts`): HP-separator V-4001 (≈ 9 barg, PIC-40015 → PCV-40015), lock hoppers S-44001A/B, degasser V-4003 (≈ 0,35 barg, PIC-40068 → PCV-40068 naar LP-recovery; LIC-40020 → LCV-40005 poederuitvoer; N2-sweep FIC-40026). Residu koolwaterstoffen QI-40030 (ppm) hangt van druk en N2-sweep af. Productie komt uit R-3001 + R-3002 (`rp`). Alarmen: degasserdruk HI/HIHI, niveau HI/HIHI (overfill XAPE-BA1), V-4001 niveau/druk, residu HI.
+- **SAS-sequentie** (`src/scenarios/sasSequence.ts`, naar "Sequence description 03869C-252-SP-1511-001 rev B"): per hopper (A/B) Init → leaktest bodemklep → Press → Pressure Fill 1/2 (cross valve M assisteert) → Fill (fill control: bij hoog V-4001-niveau tot 70 % vullen) → Equalisation (handshake via flags H/L, klep J; ΔP ≥ 2,5 bar) → Emptying permissive → leaktest topklep → Empty (+ flush via E) → Equalisation 2. Cyclus ≈ 65–80 s. Vullen en legen nooit tegelijk in beide hoppers; B start versprongen na A. Time-outs → operator-prompt (Continue/Stop, alarm na 10 s). Leaktest-fout → kritiek alarm + stop. Degasserdruk HH → emergency stop van beide. Overfill degasser → stop.
+- **Interlocks**: I-4010 (top en bodem + isolatie nooit samen open), I-4017 (SAS-druk > 7,5 barg blokkeert bodemklep), I-4004 (degasser HH sluit A/B/K).
+- **Klepmapping** (rev B → schermtags): E = UZV-40101A/40104B, A = UZV-40102A/40105A, M = UZV-40103A/40106B, B = KSV-40111/40112, K = UZV-40107A/B, J = UZV-40108; PT SAS = PIT-40101A/B, PT HP-sep = PI-40004, PT degasser = PIT-40068. Pas `SAS_TAGS` in degasser.ts aan voor klant-tags.
+- **Scherm**: Degassing herontworpen (V-4001 → poederheader → hoppers → degasser, gasleidingen, HPSR-pressurisatie); SAS-paneel (status, stap, timer, Start/Stop/Continue) in `src/ui/screens/sasPanel.ts`.
+- **Scenario S4** (SAS A lekkende bodemklep): leaktest faalt, SAS A stopt, één SAS heeft te weinig capaciteit → V-4001 loopt vol tenzij de productie terug wordt genomen.
+- Instructeur-fouten: `degas.proc.hop.A.leakBot` / `leakTop` (fractie 0..1 van de doorlaat).
+- Nog te doen: HeatExchangerStream (temperatuurregelingen op de warmtewisselaars), ethyleencompressor, HSR-scrubber (kolom), koppeling RX SLURRY (hydrocycloon) → V-4001, degasser-bodem → Resin additives.
+
+## v0.14 – L2/L3-schermen herwerkt: kleppen op de lijn, gekleurde media, poorten tussen schermen
+
+**Probleem:** kleppen zweefden naast de leiding en veel schermen waren te druk.
+**Oplossing:** nieuw lijn-en-klep-systeem (`src/scenarios/flow.ts`, `src/ui/flowDraw.ts`, `lineValveGem`/`lineControlValveGem` in `gems.ts`).
+
+* `ln(medium, punten, kleppen)`: een leiding met kleppen die **exact op het leidingsegment** worden geplaatst; horizontaal op een horizontaal segment, verticaal op een verticaal segment, minimaal 16 eenheden van een hoek. Alleen horizontale/verticale leidingen toegestaan (diagonaal = fout).
+* Medium-kleuren (met automatische legenda): koolwaterstof/slurry (geel), HC-gas (rood), water (blauw), N2 (groen), katalysator (paars), poeder (bruin), stoom (oranje), fakkel (donkerrood), analyse (cyaan), solvent/LSR/HSR (olijf). Kruisende lijnen zonder verbinding worden met een “hop” getekend.
+* Poorten (off-page connectors) zijn klikbaar en verwijzen naar het volgende scherm.
+* Elk scherm toont een **L2 AREA OVERVIEW**- of **L3 DETAIL**-label; L1 = overview met tegels voor alle L2-schermen.
+
+Nieuwe/herwerkte schermen
+| Scherm | id | niveau |
+|---|---|---|
+| Co-catalyst injection | COCAT | L2 |
+| Reactor cooling system | COOL | L2 |
+| Reactors R-3001/R-3002 (overzicht) | REACT | L2 |
+| R-3001 / R-3002 feed header | RXF1 / RXF2 | L2 |
+| Intermediate treatment | INTERM | L2 |
+| Reactor detail | REACT1 / REACT2 | L3 |
+| Hydrocyclones + slurry heaters | SLURRY | L2 |
+| SAS / high pressure separator (met sequentiepaneel) | SAS | L2 |
+| Degassing (V-4003) | DEGAS | L2 |
+| Powder feed hopper | PFH | L2 |
+| HPSR guard filters | HPSR | L2 |
+| Sample flasher + LPSR guard filters | SFL | L2 |
+| LPSR condensate separator + enrichment | LPSRC | L2 |
+| LSR recovery / separator | LSR | L2 |
+| Solvent recovery + heavies removal | SOLV | L2 |
+| Analyzer stream routing | ANAL | L2 |
+
+Opmerkingen
+* De tags van de foto’s zijn genegeerd; schermen die nog niet aan een procesmodel hangen (SFL, HPSR, LPSRC, LSR, SOLV, ANAL) hebben bedienbare instrumenten maar nog geen dynamica.
+* Cr/Zg catalyst transfer (CAT) en de oudere schetsschermen (FEED, CR CAT PREP, LP SEPARATION, …) zijn ongewijzigd en gebruiken nog de oude zwevende kleppen.
+* Tests: 85 (nieuw: kleppen-op-lijn, oriëntatie, poortdoelen, `place()`/`ln()`).

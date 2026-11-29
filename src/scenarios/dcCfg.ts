@@ -36,3 +36,6 @@ export const MODE_CFG: DiscreteCfg = {
   abnormal: 0,
   failWord: ['Normal Confirm Lost', 'Alternate Confirm Lost'],
 };
+
+/** snelle pneumatische blokklep (SAS): 2 s looptijd */
+export const FAST_VALVE_CFG: DiscreteCfg = { ...VALVE_CFG, transitTime: 2, timeLimit: 8 };

@@ -66,4 +66,23 @@ export const SCENARIOS: ScenarioDef[] = [
     maxTime: 3200,
     speedHint: 10,
   },
+  {
+    id: 'S4-SAS-LEAK',
+    title: 'S4 · SAS A: lekkende bodemklep (leaktest valt, één lock hopper uit bedrijf)',
+    level: 'gevorderd',
+    briefing: 'De poederafvoer van de HP-separator naar de degasser verloopt via twee lock hoppers (SAS A en B). Bewaak de SAS-sequenties en het niveau in de HP-separator.',
+    instructorNote:
+      'De bodemklep KSV-40111 van SAS A gaat lekken (10 % doorlaat). De leaktest in de vul-stap (rev B: SAS-druk > degasserdruk + 1,1 bar gedurende 3 s) faalt, alarm AL_LEAKTEST_FILL (kritiek) en de sequentie van SAS A stopt (alle kleppen dicht). SAS B draait alleen verder met verlengde vultijd (fill control tot 70 %), maar de capaciteit (≈ 4,5 kg/s) is lager dan de productie (6,7 kg/s): het niveau in V-4001 stijgt. Goede reactie: alarm bevestigen, SAS A niet herstarten zolang de klep lekt, en de ethyleenflow naar beide reactoren terugnemen (≈ 60 %).',
+    timeline: [{ at: 30, label: 'KSV-40111 (bodemklep SAS A) lekt (10 %)', apply: (t) => { t.degas.proc.hop.A.leakBot = 0.1; } }],
+    actions: [
+      { id: 'ack', text: 'Bevestig het alarm AL_LEAKTEST_FILL van SAS A', hint: 'Zie de alarmbanner; SAS A staat in STOPPED.', from: 30, until: 900, points: 25, check: (t) => alarmAcked(t, 'UZV-40102A/AL_LEAKTEST_FILL'), why: 'De leaktest is de DCS-barrière tegen gasdoorslag naar de degasser; het alarm moet beoordeeld worden.' },
+      { id: 'norestart', text: 'SAS A blijft gestopt (niet herstarten met een lekkende klep)', hint: 'Laat SAS A in STOPPED.', from: 600, until: 3000, points: 15, check: (t) => t.degas.seq.A.state === 'STOPPED', why: 'Een lekkende bodemklep laat gas van de lock hopper naar de degasser doorslaan (overdruk-risico).' },
+      { id: 'c2-1', text: 'Neem de ethyleenflow naar R-3001 terug (FIC-30102 SP ≤ 9000 kg/h)', hint: 'Eén SAS kan niet de volledige productie aan.', from: 30, until: 1500, points: 25, check: (t) => t.plant.pid('FIC-30102').sp <= 9000, why: 'De capaciteit van één lock hopper is lager dan de productie; zonder terugname loopt V-4001 vol.' },
+      { id: 'c2-2', text: 'Neem de ethyleenflow naar R-3002 terug (FIC-30142 SP ≤ 8500 kg/h)', hint: 'Beide reactoren voeden dezelfde HP-separator.', from: 30, until: 1500, points: 25, check: (t) => t.plant.pid('FIC-30142').sp <= 8500, why: 'Beide reactoren voeden dezelfde HP-separator.' },
+      { id: 'level', text: 'Niveau V-4001 (LI-40001) blijft onder 92 %', hint: 'Controleer de trend.', from: 2400, until: 3400, points: 10, check: (t) => t.degas.proc.hpLevelPct < 92, why: 'Een vol HP-separatorvat zet de reactoren in gevaar (terugslag van poeder).' },
+    ],
+    penalties: [{ id: 'full', text: 'V-4001 vol (> 97 %)', points: 30, check: (t) => t.degas.proc.hpLevelPct > 97 }],
+    maxTime: 3600,
+    speedHint: 10,
+  },
 ];

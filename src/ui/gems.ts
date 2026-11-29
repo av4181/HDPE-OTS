@@ -12,7 +12,7 @@ export interface Gem {
   refresh(): void;
 }
 
-function base(app: App, tag: string, cls: string, x: number, y: number, w: number, ht: number) {
+export function base(app: App, tag: string, cls: string, x: number, y: number, w: number, ht: number) {
   const el = h('div', {
     class: `gem ${cls}`,
     draggable: true,
@@ -256,3 +256,55 @@ export function emGem(app: App, tag: string, x: number, y: number): Gem {
 }
 
 void pClass;
+
+// ---------------------------------------------------------------- kleppen óp een leiding
+/** 44×44 vlak, gecentreerd op het leidingpunt (cx,cy): vlinderklep + actuator; gedraaid bij een verticale leiding. */
+function lineBox(app: App, tag: string, cls: string, cx: number, cy: number): ReturnType<typeof base> {
+  const b = base(app, tag, cls, cx - 22, cy - 22, 44, 44);
+  b.el.draggable = false;
+  return b;
+}
+const bowtie = (): { d: string } => ({ d: 'M7 13 L22 22 L7 31 Z M37 13 L22 22 L37 31 Z' });
+
+/** aan/uit-klep op een leiding. `vertical` hoort bij de leidingrichting (zie flow.ts, place()). */
+export function lineValveGem(app: App, tag: string, cx: number, cy: number, vertical: boolean): Gem {
+  const d = app.plant.dc(tag);
+  const { el, mark, setAlarm } = lineBox(app, tag, `gem-lv${vertical ? ' vert' : ''}`, cx, cy);
+  const body = s('path', { d: bowtie().d, class: 'vbody' });
+  const act = s('g', {}, s('path', { d: 'M22 22 L22 10', class: 'vstem' }), s('rect', { x: 17, y: 3, width: 10, height: 7, class: 'vact' }));
+  const svg = s('svg', { viewBox: '0 0 44 44', width: 44, height: 44, style: vertical ? 'transform:rotate(90deg)' : '' }, act, body);
+  const ilk = h('span', { class: 'lv-ilk hidden' }, 'I');
+  el.append(h('div', { class: 'lv-sym' }, svg), h('div', { class: 'gtag lv-tag' }, tag), ilk, mark);
+  return {
+    el,
+    refresh: () => {
+      setAlarm();
+      body.setAttribute('class', `vbody ${onOffClass(d.pv)}${d.abnormalBoth ? ' abn' : ''}`);
+      ilk.classList.toggle('hidden', !d.interlocked);
+      el.title = `${tag} – ${d.description}\n${d.deviceState}`;
+    },
+  };
+}
+
+/** regelklep op een leiding (positie-uitlezing in %), gecentreerd op (cx,cy). */
+export function lineControlValveGem(app: App, ref: string, cx: number, cy: number, vertical: boolean, label: string, pos: () => number): Gem {
+  const p = app.plant.pid(ref);
+  const { el } = lineBox(app, ref, `gem-lc${vertical ? ' vert' : ''}`, cx, cy);
+  const body = s('path', { d: bowtie().d, class: 'vbody cv' });
+  const stem = s('path', { d: 'M22 22 L22 11', class: 'vstem' });
+  const dome = s('path', { d: 'M11 11 A11 9 0 0 1 33 11 Z', class: 'vact' });
+  const svg = s('svg', { viewBox: '0 0 44 44', width: 44, height: 44, style: vertical ? 'transform:rotate(90deg)' : '' }, stem, dome, body);
+  const val = h('div', { class: 'gpos lv-pos' });
+  el.append(h('div', { class: 'lv-sym' }, svg), h('div', { class: 'gtag lv-tag' }, label), val);
+  el.title = `Control valve ${label} (operated by ${ref})`;
+  el.addEventListener('click', () => app.openFaceplate(p.tag));
+  return {
+    el,
+    refresh: () => {
+      const v = pos();
+      val.textContent = `${fmt(v, 0)} %`;
+      const g = Math.round(200 - 1.6 * v);
+      body.setAttribute('style', `fill:rgb(${g},${g},${g})`);
+    },
+  };
+}

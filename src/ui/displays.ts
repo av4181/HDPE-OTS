@@ -1,10 +1,11 @@
 import type { App } from './app';
 import { fmt, h, makeStage, s } from './dom';
 import { aiGem, controlValveGem, emGem, motorGem, pidGem, valveGem, type Gem } from './gems';
-import { cocatDisplay, reactor1Display, reactor2Display, reactorCooling, reactorOverview } from './reactorDisplays';
+import { cocatDisplay } from './cocatDisplay';
+import { reactor1Display, reactor2Display, rxFeed1Display, rxFeed2Display, reactorOverview, intermDisplay } from './reactorScreens';
+import { reactorCooling } from './coolingDisplay';
 import { catalystCE, catalystDisplay, catalystTrends } from './catalystDisplay';
-import { sketchDisplay } from './sketchDisplay';
-import { SKETCHES } from '../scenarios/screens';
+import { feedDisplay, crPrepDisplay, slurryDisplay, degassingDisplay, sasDisplay, powderFeedDisplay, lpSeparationDisplay, resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay, sampleFlasherDisplay, hpsrDisplay, lpsrCondensateDisplay, solventRecoveryDisplay, lsrRecoveryDisplay, analyzerDisplay } from './screens';
 import { penPaths, TrendChart } from './trend';
 
 /** Een procesdisplay (zoals een DeltaV-graphic): id, titel, revisie en een bouwfunctie die gems en animaties levert. */
@@ -53,14 +54,14 @@ const overview: DisplayDef = {
       tiles.push({ id, label, unit, el });
       return el;
     };
-    const { outer, stage } = makeStage(1180, 560);
-    stage.append(
-      h('div', { class: 'ov-title' }, 'PLANT OVERVIEW'),
-      ...[
-        ['FEED', 'FEED', 'FEED'], ['CRPREP', 'CR CAT PREP', 'CRPREP'], ['CAT', 'CATALYST FEED', 'CATALYST'], ['COCAT', 'CO-CATALYST', 'COCAT'], ['REACT', 'REACTORS', ['R3001', 'R3002', 'INTERM', 'COOLSYS']], ['SLURRY', 'RX SLURRY', 'SLURRY'],
-        ['DEGAS', 'DEGASSING', 'DEGAS'], ['LPSEP', 'LP SEPARATION', 'LPSEP'], ['ADDIT', 'RESIN ADDITIVES', 'ADDIT'], ['EXTR', 'EXTRUDER', 'EXTR'], ['FLARE', 'FLARE', 'FLARE'], ['UTIL', 'UTILITIES', 'UTIL'],
-      ].map(([id, lab, u], i) => tile(id as string, lab as string, 30 + (i % 6) * 190, i < 6 ? 150 : 290, u as string | string[])),
-    );
+    const { outer, stage } = makeStage(1180, 760);
+    const grid: [string, string, string | string[]][] = [
+      ['FEED', 'FEED', 'FEED'], ['CRPREP', 'CR CAT PREP', 'CRPREP'], ['CAT', 'CATALYST FEED', 'CATALYST'], ['COCAT', 'CO-CATALYST', 'COCAT'], ['REACT', 'REACTORS', ['R3001', 'R3002']], ['COOL', 'RX COOLING', ['COOLSYS']],
+      ['RXF1', 'R-3001 FEED HEADER', 'R3001'], ['RXF2', 'R-3002 FEED HEADER', 'R3002'], ['INTERM', 'INTERMEDIATE TREATMENT', 'INTERM'], ['SLURRY', 'HYDROCYCLONES', 'SLURRY'], ['SAS', 'SAS / HP SEPARATOR', 'DEGAS'], ['DEGAS', 'DEGASSING', 'DEGAS'],
+      ['PFH', 'POWDER FEED HOPPER', 'DEGAS'], ['HPSR', 'HPSR GUARD FILTERS', 'HPSR'], ['SFL', 'SAMPLE FLASHER / LPSR FILTERS', 'SFL'], ['LPSEP', 'LP SEPARATION', 'LPSEP'], ['LPSRC', 'LPSR CONDENSATE', 'LPSRC'], ['LSR', 'LSR RECOVERY', 'LSR'],
+      ['SOLV', 'SOLVENT RECOVERY', 'SOLV'], ['ANAL', 'ANALYZER ROUTING', 'ANAL'], ['ADDIT', 'RESIN ADDITIVES', 'ADDIT'], ['EXTR', 'EXTRUDER', 'EXTR'], ['FLARE', 'FLARE', 'FLARE'], ['UTIL', 'UTILITIES', 'UTIL'],
+    ];
+    stage.append(h('div', { class: 'ov-title' }, 'PLANT OVERVIEW  (L1)  –  click an area to open its L2 display'), ...grid.map(([id, lab, u], i) => tile(id, lab, 30 + (i % 6) * 190, 100 + Math.floor(i / 6) * 130, u)));
     return {
       el: outer,
       gems: [],
@@ -75,11 +76,11 @@ const overview: DisplayDef = {
   },
 };
 
-const SK = Object.fromEntries(SKETCHES.map((x) => [x.id, sketchDisplay(x)]));
 /** Volgorde = tabvolgorde (procesvolgorde van OSBL-feed tot utilities). */
 export const DISPLAYS: DisplayDef[] = [
-  overview, SK.FEED, SK.CRPREP, catalystDisplay, catalystCE, catalystTrends, cocatDisplay, reactorOverview, reactor1Display, reactor2Display, reactorCooling,
-  SK.SLURRY, SK.DEGAS, SK.LPSEP, SK.ADDIT, SK.EXTR, SK.FLARE, SK.UTIL,
+  overview, feedDisplay, crPrepDisplay, catalystDisplay, catalystCE, catalystTrends, cocatDisplay, reactorOverview, rxFeed1Display, rxFeed2Display, intermDisplay, reactor1Display, reactor2Display, reactorCooling,
+  slurryDisplay, degassingDisplay, sasDisplay, powderFeedDisplay, hpsrDisplay, lpSeparationDisplay, sampleFlasherDisplay, lpsrCondensateDisplay, lsrRecoveryDisplay, solventRecoveryDisplay, analyzerDisplay,
+  resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay,
 ];
 export const DISPLAY_SET = { name: 'MainProcess', home: 'OVERVIEW' };
 export const displayChildren = (id: string): DisplayDef[] => DISPLAYS.filter((d) => d.parent === id);

@@ -7,6 +7,7 @@ import { Plant } from '../dcs/plant';
 import { CataCalc, CatalystProcess, RHO_LIR, type CataType, type PotValves } from './catalystProcess';
 import { addStaticSections } from './hdpeStatic';
 import { addSketchModules } from './sketch';
+import { addDegasser, degasValveCfg } from './degasser';
 import { SKETCHES } from './screens';
 import type { ReactorProcess } from './reactorProcess';
 import { MOTOR_CFG, SELECTOR_CFG, VALVE_CFG } from './dcCfg';
@@ -29,6 +30,7 @@ export interface Catalyst {
   rx: [ReactorProcess, ReactorProcess];
   cool: import('./surgeTank').CoolingSystem;
   cl: import('./coolingLoop').CoolingControl;
+  degas: import('./degasser').Degasser;
   process: CatalystProcess;
   calc: CataCalc;
   ce: CauseEffect;
@@ -380,11 +382,13 @@ export function buildCatalyst(seed = 7): Catalyst {
     reg(p.tag, `${p.tag}/PID1/OUT.CV`, 'OUT', '%', 0, 100, () => p.out);
   }
   const { rx, cool, cl } = addStaticSections(plant, dc, { tea1: ft80, tea2: ft81 });
-  addSketchModules(plant, SKETCHES);
+  addSketchModules(plant, SKETCHES, { cfg: degasValveCfg });
+  const degas = addDegasser(plant, rx);
+  degas.startAll();
   // inschakel-transiënt van de AI-filters uitlopen zodat de simulator in stationaire toestand start
   for (let i = 0; i < 240; i++) plant.tick(0.5);
   plant.alarms.alarms.clear();
   plant.journal.records.length = 0;
   plant.historian.sample(plant.clock.now());
-  return { plant, rx, cool, cl, process: P, calc, ce, dc, seq, par, repeat, tea, ui, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
+  return { plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, ui, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
 }

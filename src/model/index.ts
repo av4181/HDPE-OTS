@@ -8,3 +8,6 @@ export * from './filter';
 export * from './pipe';
 export * from './pump';
 export * from './rotor';
+export * from './hydrocyclone';
+export * from './twoPhaseVessel';
+export * from './lockHopper';

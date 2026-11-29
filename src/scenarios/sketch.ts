@@ -9,23 +9,25 @@ import { MODE_CFG, MOTOR_CFG, VALVE_CFG } from './dcCfg';
  * Alle instrumenten zijn bedienbaar maar nog niet aan een procesmodel gekoppeld (de verbinding volgt later).
  * Coördinaten = pixels van de dia (1400 × 740); de renderer schaalt.
  */
-export type GemKind = 'ai' | 'pid' | 'xv' | 'mot' | 'sel' | 'cv';
+export type GemKind = 'ai' | 'pid' | 'xv' | 'mot' | 'sel' | 'cv' | 'lv' | 'lc';
+/** leidingkleur (medium): hc = koolwaterstof-vloeistof/slurry, gas = HC-gas, pw = water, n2 = stikstof, cat = katalysator, pow = poeder, ste = stoom, fl = fakkel, an = analyse, sol = solvent/LSR */
+export type Medium = 'hc' | 'gas' | 'pw' | 'n2' | 'cat' | 'pow' | 'ste' | 'fl' | 'an' | 'sol';
 export type Item =
-  | { t: 'pipe'; p: number[]; th?: boolean; dash?: boolean }
-  | { t: 'port'; x: number; y: number; l: string; d: 'l' | 'r' }
+  | { t: 'pipe'; p: number[]; th?: boolean; dash?: boolean; c?: Medium; arr?: boolean }
+  | { t: 'port'; x: number; y: number; l: string; d: 'l' | 'r'; to?: string }
   | { t: 'ves'; x: number; y: number; w: number; h: number; l: string; s?: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' }
   | { t: 'hx' | 'pump' | 'comp' | 'xs'; x: number; y: number; l?: string }
   | { t: 'txt'; x: number; y: number; l: string; c?: string }
   | { t: 'zone'; x: number; y: number; w: number; h: number; l?: string }
   | { t: 'g'; k: GemKind; tag: string; x: number; y: number; ref?: string; l?: string; v?: boolean; d?: string };
 
-export interface Sketch { id: string; nav: string; title: string; unit: string; w: number; h: number; items: Item[] }
+export interface Sketch { id: string; nav: string; title: string; unit: string; w: number; h: number; items: Item[]; level?: 2 | 3; parent?: string }
 
 // ------- constructors (compact) -------
 export const P = (...p: number[]): Item => ({ t: 'pipe', p });
 export const PT = (...p: number[]): Item => ({ t: 'pipe', p, th: true });
 export const PD = (...p: number[]): Item => ({ t: 'pipe', p, dash: true });
-export const port = (x: number, y: number, l: string, d: 'l' | 'r' = 'r'): Item => ({ t: 'port', x, y, l, d });
+export const port = (x: number, y: number, l: string, d: 'l' | 'r' = 'r', to?: string): Item => ({ t: 'port', x, y, l, d, to });
 export const V = (x: number, y: number, w: number, h: number, l: string, s: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' = 'tank'): Item => ({ t: 'ves', x, y, w, h, l, s });
 export const HX = (x: number, y: number, l?: string): Item => ({ t: 'hx', x, y, l });
 export const PU = (x: number, y: number, l?: string): Item => ({ t: 'pump', x, y, l });
@@ -53,36 +55,49 @@ const PID_DEF: Record<string, [string, number, number, number]> = {
   FC: ['kg/h', 0, 30000, 5000], PIC: ['barg', 0, 40, 5], TIC: ['°C', 0, 200, 60], LIC: ['%', 0, 100, 50], HIC: ['%', 0, 100, 50], SIC: ['rpm', 0, 2000, 800], FIC: ['kg/h', 0, 30000, 5000], PC: ['barg', 0, 40, 5], TC: ['°C', 0, 200, 60], LC: ['%', 0, 100, 50], HC: ['%', 0, 100, 50],
   SC: ['rpm', 0, 2000, 800], FFC: ['kg/h', 0, 30000, 5000], FDC: ['kg/h', 0, 30000, 0], FDIC: ['kg/h', 0, 30000, 0], PDIC: ['bar', 0, 10, 0.4], AIC: ['%', 0, 100, 50],
 };
+/** tag-specifieke overrides (bereik, eenheid, nominale waarde): voor instrumenten die al aan een procesmodel hangen */
+export interface TagSpec { lo: number; hi: number; eu?: string; nom?: number; dec?: number }
+export const TAG_SPEC: Record<string, TagSpec> = {
+  'PI-40004': { lo: 0, hi: 15, nom: 9.0, dec: 2 }, 'PIC-40015': { lo: 0, hi: 15, nom: 9.0 },
+  'PIT-40101A': { lo: 0, hi: 15, nom: 0.3, dec: 2 }, 'PIT-40101B': { lo: 0, hi: 15, nom: 0.3, dec: 2 },
+  'PIT-40068': { lo: -0.5, hi: 2, nom: 0.35, dec: 2 }, 'PIC-40068': { lo: -0.5, hi: 2, nom: 0.35 },
+  'LI-40001': { lo: 0, hi: 100, nom: 40 }, 'LI-40111A': { lo: 0, hi: 100, nom: 0 }, 'LI-40111B': { lo: 0, hi: 100, nom: 0 }, 'LB-40021': { lo: 0, hi: 100, nom: 50 }, 'LB-40022': { lo: 0, hi: 100, nom: 50 }, 'LIC-40020': { lo: 0, hi: 100, nom: 50 },
+  'QI-40030': { lo: 0, hi: 3000, eu: 'ppm', nom: 300, dec: 0 }, 'FIC-40026': { lo: 0, hi: 600, eu: 'kg/h', nom: 300 }, 'TI-40023': { lo: 0, hi: 150, nom: 75 },
+};
 const typeOf = (tag: string): string => tag.replace(/^\d+/, '').replace(/[-\d].*$/, '');
 
-export function addSketchModules(plant: Plant, sketches: Sketch[]): void {
+export function addSketchModules(plant: Plant, sketches: Sketch[], opts: { cfg?: (tag: string) => typeof VALVE_CFG | undefined } = {}): void {
   const ctx = plant.ctx;
   const seen = new Set<string>();
   for (const sk of sketches) {
     const mods: string[] = [];
     for (const it of sk.items) {
-      if (it.t === 'g' && it.k === 'cv' && it.ref && !seen.has(it.ref) && !sk.items.some((x) => x.t === 'g' && x.k === 'pid' && x.tag === it.ref)) sk.items.push({ t: 'g', k: 'pid', tag: it.ref, x: -999, y: -999 });
-      if (it.t !== 'g' || it.k === 'cv' || seen.has(it.tag)) continue;
+      if (it.t === 'g' && (it.k === 'cv' || it.k === 'lc') && it.ref && !seen.has(it.ref) && !sk.items.some((x) => x.t === 'g' && x.k === 'pid' && x.tag === it.ref)) sk.items.push({ t: 'g', k: 'pid', tag: it.ref, x: -999, y: -999 });
+      if (it.t !== 'g' || it.k === 'cv' || it.k === 'lc' || seen.has(it.tag)) continue;
       seen.add(it.tag);
       const ty = typeOf(it.tag);
       const desc = it.d ?? `${sk.nav} – ${it.tag}`;
       if (it.k === 'ai') {
-        const [eu, lo, hi, nom, dec] = AI_DEF[ty] ?? ['', 0, 100, 50, 1];
+        const d0 = AI_DEF[ty] ?? ['', 0, 100, 50, 1], o = TAG_SPEC[it.tag];
+        const [eu, lo, hi, nom, dec] = o ? [o.eu ?? d0[0], o.lo, o.hi, o.nom ?? d0[3], o.dec ?? d0[4]] as [string, number, number, number, number] : d0;
         plant.addModule(new AnalogInput(ctx, it.tag, desc, sk.unit, eu, lo, hi, () => nom, [], { tau: 5, noise: 0.002 * (hi - lo), decimals: dec }));
         plant.historian.register({ module: it.tag, path: `${it.tag}/AI1/OUT.CV`, label: 'PV', eu, lo, hi, get: () => plant.ai(it.tag).pv });
       } else if (it.k === 'pid') {
-        const [eu, lo, hi, nom] = PID_DEF[ty] ?? ['%', 0, 100, 50];
+        const d1 = PID_DEF[ty] ?? ['%', 0, 100, 50], o = TAG_SPEC[it.tag];
+        const [eu, lo, hi, nom] = o ? [o.eu ?? d1[0], o.lo, o.hi, o.nom ?? d1[3]] as [string, number, number, number] : d1;
         let ref: Pid | null = null;
         const p: Pid = plant.addModule(new Pid(ctx, it.tag, desc, sk.unit, eu, lo, hi, () => ({ pv: (ref ? ref.sp : nom) * (1 + 0.002 * Math.sin(plant.clock.elapsed / 37 + nom)), status: 'GOOD' }), [], { kp: 0, ti: 1e9, direct: false, deadband: 0 }, { sp: nom, out: 50, mode: 'AUTO' }));
         ref = p;
         plant.historian.register({ module: it.tag, path: `${it.tag}/PID1/PV.CV`, label: 'PV', eu, lo, hi, get: () => p.pv });
         plant.historian.register({ module: it.tag, path: `${it.tag}/PID1/SP.CV`, label: 'SP', eu, lo, hi, get: () => p.sp });
       } else {
-        const cfg = it.k === 'xv' ? VALVE_CFG : it.k === 'mot' ? MOTOR_CFG : MODE_CFG;
-        plant.addModule(new DiscreteDevice(ctx, it.tag, desc, sk.unit, it.k === 'xv' ? 'VALVE' : it.k === 'mot' ? 'MOTOR' : 'VALVE', cfg, it.k === 'mot' ? 1 : 0));
+        const cfg = opts.cfg?.(it.tag) ?? ((it.k === 'xv' || it.k === 'lv') ? VALVE_CFG : it.k === 'mot' ? MOTOR_CFG : MODE_CFG);
+        plant.addModule(new DiscreteDevice(ctx, it.tag, desc, sk.unit, (it.k === 'xv' || it.k === 'lv') ? 'VALVE' : it.k === 'mot' ? 'MOTOR' : 'VALVE', cfg, it.k === 'mot' ? 1 : 0));
       }
       mods.push(it.tag);
     }
-    plant.units.push({ tag: sk.unit, description: sk.title, area: ctx.area, modules: mods });
+    const ex = plant.units.find((u) => u.tag === sk.unit);
+    if (ex) ex.modules.push(...mods);
+    else plant.units.push({ tag: sk.unit, description: sk.title, area: ctx.area, modules: mods });
   }
 }

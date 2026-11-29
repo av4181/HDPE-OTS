@@ -304,3 +304,31 @@ button { font-family: inherit; }
 .pid-svg .pout2 { fill: none; stroke: #1b2a4a; stroke-width: 3; }
 .pid-svg .pipe.thick .pipe-out { stroke-width: 6; }
 .pid-svg .pipe.dashed .pipe-out { stroke-width: 2; stroke-dasharray: 6 4; }
+
+/* SAS-paneel (Degassing) */
+.sas-panel { background: rgba(255,255,255,.92); border: 1px solid #5e6f93; padding: 4px 6px; font: 11px 'Segoe UI', Arial; color: #1d2433; z-index: 5; }
+.sas-title { font-weight: 600; margin-bottom: 3px; }
+.sas-row { border-top: 1px solid #c4cbe0; padding: 3px 0; }
+.sas-h { display: flex; align-items: center; gap: 4px; } .sas-btns { margin-left: auto; display: inline-flex; gap: 3px; }
+.sas-st { font-weight: 600; padding: 0 4px; border-radius: 2px; background: #d7dce8; } .sas-st.RUN { background: #c6e8c6; } .sas-st.PROMPT { background: #ffd966; } .sas-st.STOPPED { background: #e8e0b0; } .sas-st.ESTOP { background: #ff9a9a; }
+.sas-step { color: #2a3a5a; } .sas-msg { color: #6a6f80; font-size: 10px; } .sas-foot { border-top: 1px solid #c4cbe0; padding-top: 3px; display: flex; gap: 4px; }
+
+/* ---- leidingmedia, kleppen op de lijn, L2/L3-label ---- */
+.pid-svg .pipe.pc-hc .pipe-out { stroke: #c9a100; } .pid-svg .pipe.pc-gas .pipe-out { stroke: #c0392b; } .pid-svg .pipe.pc-pw .pipe-out { stroke: #2f6fdb; }
+.pid-svg .pipe.pc-n2 .pipe-out { stroke: #2e9a4b; } .pid-svg .pipe.pc-cat .pipe-out { stroke: #a23fb0; } .pid-svg .pipe.pc-pow .pipe-out { stroke: #b0804a; }
+.pid-svg .pipe.pc-ste .pipe-out { stroke: #e07b1a; } .pid-svg .pipe.pc-fl .pipe-out { stroke: #7a1f1f; } .pid-svg .pipe.pc-an .pipe-out { stroke: #1aa6b7; } .pid-svg .pipe.pc-sol .pipe-out { stroke: #7d8f1f; }
+.pid-svg .pipe[class*="pc-"] .pipe-out { stroke-width: 4; stroke-linejoin: round; }
+.pid-svg .pipe[class*="pc-"] .pipe-arrow { fill: #1b2a4a; }
+.pid-svg .port-g.navlink { cursor: pointer; } .pid-svg .port-g.navlink:hover .port { fill: #8fb8e6; }
+.gem-lv, .gem-lc { overflow: visible; }
+.gem-lv .lv-sym, .gem-lc .lv-sym { position: absolute; left: 0; top: 0; width: 44px; height: 44px; }
+.gem-lv .lv-tag, .gem-lc .lv-tag { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); background: rgba(255,255,255,.78); padding: 0 2px; border-radius: 2px; }
+.gem-lv.vert .lv-tag, .gem-lc.vert .lv-tag { left: 46px; top: 14px; transform: none; }
+.gem-lc .lv-pos { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); margin: 0; width: 44px; }
+.gem-lc.vert .lv-pos { left: 46px; top: 28px; transform: none; }
+.gem-lv .lv-ilk { position: absolute; right: -4px; bottom: -2px; font: 700 9px Arial; background: #e9c200; border: 1px solid #7a6600; padding: 0 3px; }
+.lvl-badge { position: absolute; right: 10px; top: 4px; font: 600 12px 'Segoe UI', Arial; padding: 2px 8px; border: 2px solid; background: #fff; z-index: 3; }
+.lvl-badge.lvl2 { color: #0a4d8c; border-color: #0a4d8c; } .lvl-badge.lvl3 { color: #7a3b00; border-color: #c06a00; }
+.media-legend { position: absolute; left: 8px; bottom: 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; background: rgba(255,255,255,.92); border: 1px solid #8a94a8; padding: 4px 8px; font: 11px 'Segoe UI', Arial; z-index: 3; }
+.media-legend i { display: inline-block; width: 22px; height: 4px; margin-right: 6px; vertical-align: middle; }
+.pid-svg .hop-bg { fill: var(--bg); }

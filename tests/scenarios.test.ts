@@ -62,3 +62,23 @@ describe('S3 – hoge reactortemperatuur', () => {
     expect(e.percent).toBeGreaterThanOrEqual(70);
   });
 });
+
+describe('S4 – SAS A lekkende bodemklep', () => {
+  it('niets doen: SAS A stopt via leaktest, V-4001 loopt vol', () => {
+    const e = new ScenarioEngine(def('S4-SAS-LEAK'));
+    run(e, 2400);
+    expect(e.t.degas.seq.A.state).toBe('STOPPED');
+    expect(e.t.degas.proc.hpLevelPct).toBeGreaterThan(85);
+    expect(e.percent).toBeLessThan(60);
+  });
+  it('goede operator: alarm bevestigen, ethyleen terugnemen', () => {
+    const e = new ScenarioEngine(def('S4-SAS-LEAK'));
+    run(e, 400);
+    expect(e.t.plant.alarms.alarms.get('UZV-40102A/AL_LEAKTEST_FILL')?.active).toBe(true);
+    ack(e);
+    e.t.plant.pid('FIC-30102').setSp(8500);
+    e.t.plant.pid('FIC-30142').setSp(8000);
+    run(e, 3000);
+    expect(e.percent).toBeGreaterThanOrEqual(80);
+  });
+});

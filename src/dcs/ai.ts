@@ -27,7 +27,7 @@ export class AnalogInput implements SimModule {
     readonly eu: string,
     readonly lo: number,
     readonly hi: number,
-    private read: () => number,
+    public read: () => number,
     specs: LimitSpec[],
     private opts: { tau?: number; noise?: number; deadband?: number; decimals?: number } = {},
   ) {

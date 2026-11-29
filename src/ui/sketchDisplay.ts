@@ -1,26 +1,36 @@
 import { h, makeStage, s } from './dom';
-import { aiGem, controlValveGem, motorGem, pidGem, selectorGem, valveGem, type Gem } from './gems';
+import { aiGem, controlValveGem, lineControlValveGem, lineValveGem, motorGem, pidGem, selectorGem, valveGem, type Gem } from './gems';
 import type { DisplayDef } from './displays';
 import type { Item, Sketch } from '../scenarios/sketch';
 
 const K = 1.5;
 const k = (n: number): number => Math.round(n * K * 10) / 10;
-const pipeEl = (pts: number[], th?: boolean, dash?: boolean): SVGElement => {
+export const MEDIA: Record<string, [string, string]> = {
+  hc: ['#c9a100', 'Hydrocarbon liquid / slurry'], gas: ['#c0392b', 'Hydrocarbon gas / vent'], pw: ['#2f6fdb', 'Water / cooling water'], n2: ['#2e9a4b', 'Nitrogen'],
+  cat: ['#a23fb0', 'Catalyst / co-catalyst'], pow: ['#b0804a', 'Polymer powder'], ste: ['#e07b1a', 'Steam / hot oil'], fl: ['#7a1f1f', 'Flare'], an: ['#1aa6b7', 'Analyser sample'], sol: ['#7d8f1f', 'Solvent / LSR / HSR'],
+};
+const pipeEl = (pts: number[], th?: boolean, dash?: boolean, c?: string, arr?: boolean): SVGElement => {
   const d = pts.map((v, i) => (i % 2 === 0 ? (i === 0 ? 'M ' : 'L ') : '') + k(v) + (i % 2 === 0 ? ' ' : ' ')).join('').trim();
-  const g = s('g', { class: `pipe${th ? ' thick' : ''}${dash ? ' dashed' : ''}` }, s('path', { d, class: 'pipe-out' }), s('path', { d, class: 'pipe-in' }));
+  const g = s('g', { class: `pipe${th ? ' thick' : ''}${dash ? ' dashed' : ''}${c ? ' pc-' + c : ''}` }, s('path', { d, class: 'pipe-out' }), s('path', { d, class: 'pipe-in' }));
+  if (arr && pts.length >= 4) {
+    const n = pts.length, x2 = k(pts[n - 2]), y2 = k(pts[n - 1]), x1 = k(pts[n - 4]), y1 = k(pts[n - 3]);
+    const ux = Math.sign(x2 - x1), uy = Math.sign(y2 - y1), ax = x2 - ux * 8, ay = y2 - uy * 8;
+    g.append(s('polygon', { points: `${x2},${y2} ${ax - uy * 6},${ay + ux * 6} ${ax + uy * 6},${ay - ux * 6}`, class: 'pipe-arrow' }));
+  }
   return g;
 };
 const txt = (x: number, y: number, t: string, cls = 'glabel', anchor = 'start'): SVGElement => s('text', { x: k(x), y: k(y), class: cls, 'text-anchor': anchor }, t);
 
 function shape(it: Item, sw = 1400): SVGElement[] {
   switch (it.t) {
-    case 'pipe': return [pipeEl(it.p, it.th, it.dash)];
+    case 'pipe': return [pipeEl(it.p, it.th, it.dash, it.c, it.arr)];
     case 'port': {
       const w = 34, hh = 16, x = k(it.x), y = k(it.y);
       const tip = it.d === 'r' ? `${x + w},${y + hh / 2} ${x + w - 8},${y} ${x + w - 8},${y + hh}` : `${x},${y + hh / 2} ${x + 8},${y} ${x + 8},${y + hh}`;
       const right = it.x > sw / 2;
-      return [s('rect', { x, y, width: w, height: hh, class: 'port' }), s('polygon', { points: tip, class: 'port-tip' }),
-        s('text', { x: right ? x + w : x, y: y - 4, class: 'glabel dim', 'text-anchor': right ? 'end' : 'start' }, it.l)];
+      const g = s('g', { class: it.to ? 'port-g navlink' : 'port-g', 'data-to': it.to ?? '' }, s('rect', { x, y, width: w, height: hh, class: 'port' }), s('polygon', { points: tip, class: 'port-tip' }),
+        s('text', { x: right ? x + w : x, y: y - 4, class: 'glabel dim', 'text-anchor': right ? 'end' : 'start' }, it.l));
+      return [g];
     }
     case 'ves': {
       const x = k(it.x), y = k(it.y), w = k(it.w), hh = k(it.h);
@@ -58,9 +68,9 @@ function shape(it: Item, sw = 1400): SVGElement[] {
 /** bouwt een DisplayDef uit een Sketch (leidingen/vaten onder, gems erboven) */
 export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?: string; revisions?: string[]; extraUnits?: string[] } = {}): DisplayDef {
   return {
-    id: sk.id, nav: sk.nav, title: sk.title, revisions: opts.revisions ?? ['REV.1  29-11-26'], unit: sk.unit, units: opts.extraUnits, level: opts.level ?? 2, parent: opts.parent ?? 'OVERVIEW',
+    id: sk.id, nav: sk.nav, title: sk.title, revisions: opts.revisions ?? ['REV.1  29-11-26'], unit: sk.unit, units: opts.extraUnits, level: opts.level ?? sk.level ?? 2, parent: opts.parent ?? sk.parent ?? 'OVERVIEW',
     build(app) {
-      const W = k(sk.w), H = k(sk.h);
+      const W = k(sk.w), H = k(sk.h) + 28;
       const { outer, stage } = makeStage(W, H);
       const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
       const gems: Gem[] = [];
@@ -75,12 +85,25 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
         if (it.k === 'ai') g = aiGem(app, it.tag, x, y);
         else if (it.k === 'pid') g = pidGem(app, it.tag, x, y);
         else if (it.k === 'xv') g = valveGem(app, it.tag, x, y, { vertical: it.v });
+        else if (it.k === 'lv') g = lineValveGem(app, it.tag, x, y, !!it.v);
+        else if (it.k === 'lc') g = lineControlValveGem(app, it.tag, x, y, !!it.v, it.l ?? it.tag, () => app.plant.pid(it.ref!).out);
         else if (it.k === 'mot') g = motorGem(app, it.tag, x, y);
         else if (it.k === 'sel') g = selectorGem(app, it.tag, x, y, ['Normal', 'Alt']);
         else g = controlValveGem(app, it.tag, x, y, { label: it.l, pos: () => app.plant.pid(it.ref!).out });
         gems.push(g); stage.append(g.el);
       }
+      for (const el of Array.from(svg.querySelectorAll('.port-g[data-to]'))) {
+        const to = el.getAttribute('data-to');
+        if (to) el.addEventListener('click', () => app.showDisplay(to));
+      }
+      // L2/L3-label en medialegenda
+      const lvl = opts.level ?? sk.level ?? 2;
+      const used = [...new Set(sk.items.filter((i) => i.t === 'pipe' && i.c).map((i) => (i as { c: string }).c))];
+      const badge = h('div', { class: `lvl-badge lvl${lvl}` }, h('b', null, `L${lvl}`), lvl === 2 ? ' AREA OVERVIEW' : ' DETAIL');
+      const legend = used.length ? h('div', { class: 'media-legend' }, ...used.map((m) => h('div', null, h('i', { style: `background:${MEDIA[m]?.[0] ?? '#888'}` }), MEDIA[m]?.[1] ?? m))) : null;
+      stage.classList.add(`lvl${lvl}`);
       stage.prepend(svg);
+      stage.append(badge); if (legend) stage.append(legend);
       return { el: outer, gems, update: () => undefined };
     },
   };
