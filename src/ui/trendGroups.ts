@@ -24,7 +24,7 @@ const reactor = (n: 1 | 2): TrendGroup => {
     note: 'Pompstroom (≈ dichtheid), temperatuur en solids horen bij elkaar: stijgende solids → hogere stroom; stroom > 285 A = alarm. C2= uit de GC loopt 20 min achter.',
     pens: [
       ai(r ? 'II-30341' : 'II-30342', 'Pomp A', 100, 340), ai(r ? 'TI-30130' : 'TI-30170', 'T reactor °C', 75, 95),
-      ai(r ? 'XI-30132' : 'XI-30172', 'Solids %wt', 0, 45), ai(r ? 'AE-40060A' : 'AE-50100A', 'C2= mol%', 0, 20),
+      ai(r ? 'XI-30132' : 'XI-30172', 'Solids %wt', 0, 45), ai(r ? 'AE-40060A' : 'AE-50100A', 'C2= GC mol%', 0, 10),
       ai(r ? 'FI-30065' : 'FI-30066', 'Kat. kg/h', 0, 3), ai(r ? 'JI-30001' : 'JI-30002', 'Prod. t/h', 0, 30),
     ],
   };
@@ -41,8 +41,21 @@ const feeds = (n: 1 | 2): TrendGroup => {
   };
 };
 
+const startup = (n: 1 | 2): TrendGroup => {
+  const r = n === 1, f = r ? 101 : 141;
+  return {
+    id: `S${n}`, title: `Opstart R-300${n}`, span: 7200,
+    note: 'Opstartvenster: ethyleen- en waterstofvoeding naast de GC-resultaten. De berekende C2= (geen vertraging) loopt vooruit op de GC (trapvormig, 15 min ronde + 5 min analyse): stop de voeding op de berekende waarde.',
+    pens: [
+      ai(r ? 'AY-40063' : 'AY-50103', 'C2= berekend mol%', 0, 10), ai(r ? 'AE-40060A' : 'AE-50100A', 'C2= GC mol%', 0, 10),
+      pv(`FIC-30${f + 1}`, 'C2= flow kg/h', 0, 4000), ai(r ? 'AE-40060B' : 'AE-50100B', 'H2 GC mol%', 0, 0.1),
+      pv(`FIC-30${f + 7}`, 'H2 laag kg/h', 0, 2), ai(r ? 'FT-30080' : 'FT-30081', 'TEAL kg/h', 0, 6), ai(r ? 'QY-30081' : 'QY-30082', 'TEAL inv. kg', 0, 20), ai(r ? 'TI-30130' : 'TI-30170', 'T °C', 75, 95),
+    ],
+  };
+};
+
 export const TREND_GROUPS: TrendGroup[] = [
-  reactor(1), reactor(2), feeds(1), feeds(2),
+  startup(1), startup(2), reactor(1), reactor(2), feeds(1), feeds(2),
   {
     id: 'COOL', title: 'Koeling R1/R2', span: 3600,
     note: 'Reactietemperatuur wordt geregeld via het koelwater; ΔT tussen in/uit toont de afgevoerde reactiewarmte.',
@@ -65,8 +78,8 @@ export const TREND_GROUPS: TrendGroup[] = [
     id: 'GC', title: 'GC-analyses', span: 7200,
     note: 'Monsterronde 15 min + 5 min analyse: de waarden zijn trap-vormig en lopen achter op het proces.',
     pens: [
-      ai('AE-40060A', 'R1 C2=', 0, 20), ai('AE-40060B', 'R1 H2', 0, 6), ai('AE-40060C', 'R1 C6=', 0, 4),
-      ai('AE-50100A', 'R2 C2=', 0, 20), ai('AE-50100B', 'R2 H2', 0, 6), ai('AE-50100C', 'R2 C6=', 0, 4),
+      ai('AE-40060A', 'R1 C2=', 0, 20), ai('AE-40060B', 'R1 H2', 0, 6), ai('AE-40060C', 'R1 C6=', 0, 8),
+      ai('AE-50100A', 'R2 C2=', 0, 20), ai('AE-50100B', 'R2 H2', 0, 6), ai('AE-50100C', 'R2 C6=', 0, 8),
     ],
   },
   {
@@ -133,7 +146,7 @@ export function buildTrendGroups(app: App, start = 'R1'): View {
         const m = hist.params.get(penPath(p));
         legend.append(h('tr', null,
           h('td', null, h('span', { style: `display:inline-block;width:12px;height:12px;background:${COLORS[i % COLORS.length]};border-radius:2px${p.kind === 'SP' ? ';opacity:.6' : ''}` })),
-          h('td', null, `${p.label} (${p.tag}${p.kind === 'SP' ? ' SP' : ''})`), h('td', null, m ? `${fmt(m.get(), 1)} ${m.eu}` : '–'), h('td', null, `${p.lo}…${p.hi}`)));
+          h('td', null, `${p.label} (${p.tag}${p.kind === 'SP' ? ' SP' : ''})`), h('td', null, m ? `${fmt(m.get(), Math.abs(m.get()) < 1 ? 3 : 1)} ${m.eu}` : '–'), h('td', null, `${p.lo}…${p.hi}`)));
       });
       void fmtTime;
     },

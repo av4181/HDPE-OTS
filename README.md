@@ -177,3 +177,9 @@ Opmerkingen
 - **Trendgroepen** (toolbar-icoon grafiek): vaste groepen per gebied – reactor 1/2 (pompstroom + temperatuur + solids + C2= + katalysator), voedingen 1/2, koeling, pompen, productie, GC, katalysator/TEAL, V-3009, IT-drum, hydrocyclones – met eigen schaal per pen en live legenda. Losse tags blijven bereikbaar via het faceplate.
 - Historian: 2 s sampling, 12 u historie (een volledige opstart blijft zichtbaar).
 - Fix: CAT_SEL (HS-30129) blijft op Zg vergrendeld zolang SEQ-3050 loopt (lockText, geen interlock-trip); dagtank-knoppen "Charge V-3005/V-3007".
+
+### v0.16.1 (v20) – sample flasher, GC-paneel, opstartfixes
+- **SEQ-4052 (R-3001) / SEQ-4152 (R-3002)**: monsterlijnsequentie naar "Sample flasher SHELL Franklin REV 0" (XV-30127 open, XV-40060 slaat, STOP = leegblazen). De sequentie sluit ook de analyzer-lijn aan; zonder lopende sequentie neemt de GC in het opstartscenario geen monster. PI-40062 pendelt 0,4 ↔ 1,1 barg, HH 1,7 barg.
+- Scherm SAMPLE FLASHER: bedieningspaneel (START / STOP / ABORT); scherm ANALYZERS: alle GC-componenten per reactor (C2=, H2, C6=, ratio's), laatste analyse, volgende monster/resultaat.
+- Nieuw: AY-40063/AY-50103 = berekende C2= in de reactor (zonder GC-vertraging) en trendgroepen "Opstart R-3001/R-3002".
+- Gids: "Voorwaarden om door te gaan" (live afgevinkt) per stap; stappen 6, 10–12 en 18 herschreven. FIC-30060 kan in CAS gezet worden (modekeuze ontbrak in het faceplate).

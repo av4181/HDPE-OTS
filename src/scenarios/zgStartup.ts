@@ -18,6 +18,8 @@ const gcC6 = (t: World, n: 1 | 2): number => ai(t, n === 1 ? 'AE-40060C' : 'AE-5
 const temp = (t: World, n: 1 | 2): number => ai(t, n === 1 ? 'TI-30130' : 'TI-30170');
 const prod = (t: World, n: 1 | 2): number => ai(t, n === 1 ? 'JI-30001' : 'JI-30002');
 const total = (t: World): number => ai(t, 'JI-30003');
+const h2Flow = (t: World, n: 1 | 2): number => pv(t, FEEDS[n].h2a) + pv(t, FEEDS[n].h2b);
+const calcC2 = (t: World, n: 1 | 2): number => ai(t, n === 1 ? 'AY-40063' : 'AY-50103');
 const catOn = (t: World): boolean => ai(t, 'FI-30065') + ai(t, 'FI-30066') > 0.3;
 
 /** ethyleen-flow van een reactor (kg/h) */
@@ -68,10 +70,15 @@ const steps: GuideStep[] = [
     check: (t) => (t.dc['P-3008A'].pv === 1 || t.dc['P-3008B'].pv === 1) && t.dc['XV-30062'].pv === 1 && pv(t, 'FIC-30061') > 800 && pv(t, 'FIC-30061') < 1300 && sp(t, 'FIC-30050') < 0.05,
   },
   {
-    id: 'a-gc', phase: 'A', title: 'Monstername en GC’s inregelen', confirm: true, screen: 'ANAL',
-    doit: 'Start de sample flasher en regel de GC’s (AE-40060 voor R-3001, AE-50100 voor R-3002) in. Controleer het monsterlijn-flow en het guard filter van de sample flasher. Klik op “Bevestig”.',
-    why: 'Je stuurt de hele opstart op de GC-meting. Een GC meet maar eens per ca. 15 minuten en heeft een analysetijd: wat je ziet is dus altijd 5–20 minuten oud. Zonder werkende GC mag je geen catalyst inspuiten – je zou blind een reactie starten.',
-    caution: 'Catalyst pas inspuiten als beide GC’s correct meten (OG stap 26).', ref: 'Slide “Preparation (2)”, OG stap 23–29',
+    id: 'a-gc', phase: 'A', title: 'Monsterlijnen starten: SEQ-4052 en SEQ-4152', screen: 'SFL',
+    doit: 'Open het scherm SAMPLE FLASHER en druk bij SEQ-4052 (R-3001) en SEQ-4152 (R-3002) op “START sampling” (of: faceplate → Run START). De sequentie opent zelf XV-30127 / XV-30167 en de analyzer-lijn (UZV-56A1/A2, B1/B2 en de gedeelde kop Z1–Z3) en laat daarna XV-40060 / XV-50060 elke 15 s heen en weer slaan. Je hoeft geen kleppen los te openen. Controleer dat PI-40062 pendelt tussen ± 0,4 en ± 1,1 barg.',
+    why: 'Je stuurt de hele opstart op de GC-meting, en de GC krijgt zijn monster via de sample flasher: de sequentie neemt een reactormonster (vloeistof), laat het in S-4003 verdampen en scheidt het poeder af. Zonder lopende sequentie komt er geen monster, dus geen analyse – je zou blind een reactie starten. De sequentie draait de hele productie door; ze wordt alleen gestopt (STOP = leegblazen, XV-40060 vijf slagen) bij stilstand. Een GC meet daarna maar eens per 15 min plus 5 min analysetijd: wat je ziet is altijd 5–20 min oud.',
+    watch: ['SEQ-4052', 'SEQ-4152', 'PI-40062', 'PI-50062'],
+    caution: 'PI-40062 > 1,7 barg (HH) = sequentie faalt, kleppen dicht. Catalyst pas inspuiten als beide GC’s correct meten (OG stap 26).', ref: 'Sample flasher SHELL Franklin REV 0 (SEQ 4052), Slide “Preparation (2)”, OG stap 23–29',
+    conds: [
+      { label: 'SEQ-4052 bemonstert, monsterlijn R-3001 beschikbaar', ok: (t) => t.sample[0].ok() },
+      { label: 'SEQ-4152 bemonstert, monsterlijn R-3002 beschikbaar', ok: (t) => t.sample[1].ok() },
+    ],
   },
   {
     id: 'a-teal', phase: 'A', title: 'TEAL 4 kg/h naar beide reactoren (voorlading)', screen: 'COCAT',
@@ -98,32 +105,48 @@ const steps: GuideStep[] = [
   // ------------------------------------------------------------------ B
   {
     id: 'b-h2-2', phase: 'B', title: 'Waterstof 1 kg/h naar R-3002 en GC-respons', screen: 'RXF2',
-    doit: 'Kies het laagbereik (FIC-30148) en voed ca. 1 kg/h H2 naar R-3002 (open de klep een paar procent in MAN of zet AUTO 1 kg/h). Wacht tot GC AE-50100B waterstof meet (na ca. 15 min).',
+    doit: 'Kies het laagbereik (FIC-30148): zet het in AUTO met SP 1 kg/h. Wacht tot GC AE-50100B waterstof meet. Let op: de GC-waarde is klein (ca. 0,01–0,04 mol%, 3 decimalen) en verschijnt pas na één volledige monsterronde: reken op 20–35 min simulatietijd (zet de snelheid op ×10). Op het scherm ANALYZERS zie je per reactor alle componenten en wanneer het volgende resultaat komt.',
     why: 'Waterstof regelt de ketenlengte (smeltindex). Het móet in de reactor aanwezig zijn vóór de catalyst start: zonder waterstof groeien de polymeerketens ongeremd en vervuilt de reactor (fouling), die je alleen met hydrostraling met water weer schoon krijgt. Eerst naar R-3002 en pas daarna naar R-3001 om de GC-respons per reactor apart te kunnen beoordelen.',
     watch: ['FIC-30148', 'AE-50100B'], ref: 'OG stap 20–35',
     caution: 'Geen H2-respons op de GC na 30 min: voeding stoppen en de oorzaak zoeken (flowmeter, monsterlijn, GC).',
-    check: (t) => pv(t, 'FIC-30148') > 0.6 && gcH2(t, 2) >= 0.005,
+    conds: [
+      { label: 'H2-flow naar R-3002 tussen 0,6 en 2 kg/h', ok: (t) => h2Flow(t, 2) > 0.6 && h2Flow(t, 2) < 2 },
+      { label: 'GC AE-50100B meet waterstof (≥ 0,005 mol%)', ok: (t) => gcH2(t, 2) >= 0.005 },
+    ],
   },
   {
     id: 'b-h2-1', phase: 'B', title: 'Waterstof 1 kg/h naar R-3001 en GC-respons', screen: 'RXF1',
-    doit: 'Doe hetzelfde voor R-3001 (FIC-30108, 1 kg/h; GC AE-40060B). Houd daarna 1 kg/h H2 op beide reactoren aan.',
+    doit: 'Doe hetzelfde voor R-3001 (FIC-30108 AUTO, SP 1 kg/h; GC AE-40060B). Houd daarna 1 kg/h H2 op beide reactoren aan. De stap sluit af zodra alle voorwaarden hieronder zijn afgevinkt – de GC-voorwaarde duurt het langst (20–35 min).',
     why: 'Zie vorige stap. Waterstof blijft vanaf nu continu doorlopen: zonder H2 in de reactor mag nooit catalyst aanwezig zijn.',
     watch: ['FIC-30108', 'AE-40060B'], ref: 'OG stap 21–26, 41',
-    check: (t) => both((n) => pv(t, FEEDS[n].h2b) > 0.6 && pv(t, FEEDS[n].h2b) < 1.6) && gcH2(t, 1) >= 0.005,
+    conds: [
+      { label: 'H2-flow naar R-3001 tussen 0,6 en 2 kg/h', ok: (t) => h2Flow(t, 1) > 0.6 && h2Flow(t, 1) < 2 },
+      { label: 'H2-flow naar R-3002 blijft tussen 0,6 en 2 kg/h', ok: (t) => h2Flow(t, 2) > 0.6 && h2Flow(t, 2) < 2 },
+      { label: 'GC AE-40060B meet waterstof (≥ 0,005 mol%)', ok: (t) => gcH2(t, 1) >= 0.005 },
+    ],
   },
   {
     id: 'b-c2-2', phase: 'B', title: 'Ethyleen opbouwen in R-3002 tot > 4 mol%', screen: 'RXF2',
-    doit: 'Voed ca. 2 t/h ethyleen (FIC-30142) naar R-3002 tot de GC (AE-50100A) > 4 mol% toont. Houd rekening met de GC-vertraging: stop de voeding als de waarde bijna bereikt is (zet SP op 0). Er mag daarna géén ethyleen meer stromen.',
+    doit: 'Zet FIC-30142 in AUTO met SP ≈ 2000 kg/h (2 t/h). De werkelijke ethyleenconcentratie stijgt dan ca. 0,15 mol% per minuut, maar de GC (AE-50100A) loopt 15–20 min achter. Stuur daarom op de berekende waarde AY-50103 (geen vertraging, zie ook de trendgroep “Opstart R-3002”): zet de ethyleenflow op SP 0 zodra AY-50103 ≈ 4,5 mol% is. Er is geen verbruik zonder catalyst, dus de concentratie blijft staan; de GC toont de 4 mol% ca. 20 min later. De stap sluit af als de voeding gestopt is én de GC ≥ 4 mol% meet.',
     why: 'Je wilt dat er ethyleen aanwezig is op het moment dat de catalyst binnenkomt: zonder monomeer hoopt de catalyst zich op zonder te reageren, en reageert hij later alles tegelijk – een thermische ontsporing. Maar met te veel ethyleen reageert de eerste catalyst ook te heftig. Daarom een batch tot ca. 4–5 mol%, daarna stoppen. De GC loopt 15–20 min achter: wie wacht tot hij “4” ziet, schiet door.',
-    watch: ['FIC-30142', 'AE-50100A', 'AE-50100B'], ref: 'Slide “Preparation (3)”, OG stap 43–45, 49',
-    check: (t) => gcC2(t, 2) >= 4 && pv(t, 'FIC-30142') < 150,
+    watch: ['FIC-30142', 'AY-50103', 'AE-50100A', 'AE-50100B'], ref: 'Slide “Preparation (3)”, OG stap 43–45, 49',
+    caution: 'Stop je te vroeg (GC < 4 en voeding gestopt)? Zet de voeding gewoon weer aan tot AY-50103 ≈ 4,5. Boven 9 mol% werkelijk krijg je strafpunten.',
+    conds: [
+      { label: 'Werkelijke C2 (AY-50103) ≥ 4 mol% – nodig om de GC op 4 te krijgen', ok: (t) => calcC2(t, 2) >= 4 },
+      { label: 'Ethyleenvoeding R-3002 gestopt (< 150 kg/h)', ok: (t) => pv(t, 'FIC-30142') < 150 },
+      { label: 'GC AE-50100A ≥ 4 mol%', ok: (t) => gcC2(t, 2) >= 4 },
+    ],
   },
   {
     id: 'b-c2-1', phase: 'B', title: 'Ethyleen opbouwen in R-3001 tot > 4 mol%', screen: 'RXF1',
-    doit: 'Zelfde procedure voor R-3001 (FIC-30102, GC AE-40060A).',
+    doit: 'Zelfde procedure voor R-3001: FIC-30102 AUTO SP ≈ 2000 kg/h, stop bij AY-40063 ≈ 4,5 mol%; de GC (AE-40060A) volgt 15–20 min later.',
     why: 'Beide reactoren moeten ethyleen bevatten vóór de eerste catalyst. In de Ziegler-monomodaalopstelling werken R-3001 en R-3002 parallel met dezelfde instellingen.',
-    watch: ['FIC-30102', 'AE-40060A'], ref: 'OG stap 46–49',
-    check: (t) => gcC2(t, 1) >= 4 && pv(t, 'FIC-30102') < 150 && pv(t, 'FIC-30142') < 150,
+    watch: ['FIC-30102', 'AY-40063', 'AE-40060A'], ref: 'OG stap 46–49',
+    conds: [
+      { label: 'Werkelijke C2 R-3001 (AY-40063) ≥ 4 mol%', ok: (t) => calcC2(t, 1) >= 4 },
+      { label: 'Ethyleenvoeding R-3001 en R-3002 gestopt (< 150 kg/h)', ok: (t) => pv(t, 'FIC-30102') < 150 && pv(t, 'FIC-30142') < 150 },
+      { label: 'GC AE-40060A ≥ 4 mol%', ok: (t) => gcC2(t, 1) >= 4 },
+    ],
   },
   {
     id: 'b-ratio', phase: 'B', title: 'Controleer H2/C2 en H2 mol% tegen het opstartblad', screen: 'REACT',
@@ -155,11 +178,15 @@ const steps: GuideStep[] = [
   },
   {
     id: 'c-cat', phase: 'C', title: 'Catalyst starten op 1 kg/h', screen: 'CAT',
-    doit: 'Zet FIC-30050 (zuivere catalystflow) op 1,0 kg/h. FIC-30060 staat in CAS en rekent dit om naar slurryflow (kg/h = zuiver / concentratie × dichtheid). Controleer dat FI-30065/30066 de catalyst bij de reactoren aantoont.',
+    doit: 'Zet FIC-30050 (zuivere catalystflow, AUTO) op 1,0 kg/h. Zet FIC-30060 in CAS (kies CAS in het modeveld van het faceplate): hij rekent de zuivere flow om naar slurryflow (kg/h = zuiver / concentratie × dichtheid). Controleer dat FI-30065/30066 de catalyst bij de reactoren aantoont.',
     why: 'Eén kg/h is bewust klein: de actieve plaatsen bouwen zich op in de reactor (verblijftijd ± enkele uren) en de productie groeit langzaam. Zo houd je de warmteontwikkeling beheersbaar en kun je de koeling nog bijsturen. De GC en de temperatuur reageren pas na 5–10 minuten.',
     watch: ['FIC-30050', 'FIC-30060', 'FI-30065', 'FI-30066', 'DI-30060'], ref: 'Slide “Reactor startup (1)” stap 6, OG stap 52',
     caution: 'Geen reactie na 1 uur catalyst voeden? Stop de catalystvoeding en volg “no reaction with Ziegler catalyst” (OG stap 61).',
-    check: (t) => sp(t, 'FIC-30050') >= 0.8 && sp(t, 'FIC-30050') <= 1.3 && ai(t, 'FI-30065') + ai(t, 'FI-30066') >= 0.7,
+    conds: [
+      { label: 'FIC-30060 in CAS', ok: (t) => t.plant.pid('FIC-30060').actual === 'CAS' },
+      { label: 'FIC-30050 SP tussen 0,8 en 1,3 kg/h', ok: (t) => sp(t, 'FIC-30050') >= 0.8 && sp(t, 'FIC-30050') <= 1.3 },
+      { label: 'Catalyst komt aan in de reactoren (FI-30065 + FI-30066 ≥ 0,7 kg/h)', ok: (t) => ai(t, 'FI-30065') + ai(t, 'FI-30066') >= 0.7 },
+    ],
   },
   {
     id: 'c-powder', phase: 'C', title: 'Poederafvoer en filters in dienst', confirm: true, screen: 'SAS',
@@ -329,7 +356,7 @@ export const ZG_STARTUP: ScenarioDef = {
     until: 1e9,
     points: s.points ?? (s.confirm ? 2 : 4),
     why: s.why,
-    check: s.confirm ? (_t, e) => !!e?.confirmed.has(s.id) : (t, e) => (s.check as NonNullable<GuideStep['check']>)(t, e as ScenarioEngine),
+    check: s.confirm ? (_t, e) => !!e?.confirmed.has(s.id) : s.check ? (t, e) => s.check!(t, e as ScenarioEngine) : (t) => (s.conds ?? []).every((c) => c.ok(t)),
   }))
   ,
   penalties: [
@@ -337,7 +364,7 @@ export const ZG_STARTUP: ScenarioDef = {
     { id: 'noteal', text: 'Catalyst ingespoten zonder voldoende TEAL-voorlading (< 5 kg in de reactor)', points: 15, check: (t) => catOn(t) && (t.rx[0].tealInv < 5 || t.rx[1].tealInv < 5) && t.rx.some((r) => r.catRel !== null && r.catRel > 0.1) },
     { id: 'noh2', text: 'Catalyst ingespoten zonder waterstof in de reactor (fouling-risico)', points: 15, check: (t) => catOn(t) && (gcH2(t, 1) < 0.003 || gcH2(t, 2) < 0.003) },
     { id: 'c2hi', text: 'Te veel ethyleen opgebouwd vóór de catalyst (> 9 mol% werkelijk)', points: 10, check: (t) => t.rx.some((r) => r.c2Mol > 9) },
-    { id: 'c2lo', text: 'Ethyleenconcentratie < 1,5 mol% terwijl er catalyst in de reactor is', points: 10, check: (t) => t.rx.some((r) => (r.catRel ?? 0) > 0.2 && r.c2Mol < 1.5 && r.act > 0.5 && r.tealInv > 5 && r.rp > 1) },
+    { id: 'c2lo', text: 'Ethyleenconcentratie < 1,0 mol% terwijl er catalyst in de reactor is', points: 10, check: (t) => t.rx.some((r) => (r.catRel ?? 0) > 0.2 && r.c2Mol < 1.0 && r.act > 0.5 && r.tealInv > 5 && r.rp > 1) },
     { id: 'solids', text: 'Solids boven 41 %wt', points: 10, check: (t) => ai(t, 'XI-30132') > 41 || ai(t, 'XI-30172') > 41 },
     { id: 'kill', text: 'Reactor gekild (CO-gas)', points: 15, check: (t) => t.rx.some((r) => r.killed) },
     { id: 'amps', text: 'Circulatiepomp: stroom boven HI_HI (320 A)', points: 10, check: (t) => ai(t, 'II-30341') > 320 || ai(t, 'II-30342') > 320 },

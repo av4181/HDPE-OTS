@@ -194,3 +194,15 @@ th { background: #cbd5e1; position: sticky; top: 0; }
 .gd-step.cur { font-weight: 700; background: #dbeafe; }
 .gd-step.todo { color: #64748b; }
 .gd-ico { width: 14px; flex: none; text-align: center; }
+
+/* ---- paneel in schetsschermen (sample flasher, GC) ---- */
+.sq-panel { background: #fff; border: 1px solid #98a6b8; border-radius: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.35; box-shadow: 0 1px 4px #0003; }
+.sq-title { font-weight: 700; color: #1f3a5c; margin-bottom: 6px; font-size: 13px; }
+.sq-row { border-top: 1px solid #dde3ea; padding: 6px 0; }
+.sq-h { display: flex; justify-content: space-between; align-items: center; }
+.sq-st { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 9px; background: #e4e8ee; color: #445; }
+.sq-st.on { background: #cdeed5; color: #14602a; } .sq-st.bad { background: #f9c9c9; color: #8a1111; }
+.sq-step, .sq-info { color: #334; font-size: 12px; } .sq-info { color: #667; }
+.sq-panel.gc td, .sq-panel.gc th { padding: 2px 8px; }
+
+.gd-cond { font-size: 12.5px; color: #8a1f1f; padding: 1px 0; } .gd-cond.ok { color: #14702d; }

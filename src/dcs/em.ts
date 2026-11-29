@@ -31,6 +31,8 @@ export class EquipmentModule implements SimModule {
   stepTime = 0;
   maxTime = 180;
   private steps: EmStep[] = [];
+  /** commando's die ook tijdens een lopende sequentie gegeven mogen worden (bv. STOP van een continu lopende sequentie) */
+  interrupts = new Set<string>();
   /** wordt aangeroepen zodra de sequentie in Held/Failed gaat (bv. alle kleppen sluiten) */
   onFail: ((msg: string) => void) | null = null;
   private failDef: AlarmDef;
@@ -74,7 +76,7 @@ export class EquipmentModule implements SimModule {
   run(cmd: string): WriteResult {
     const steps = this.commands[cmd];
     if (!steps) return { ok: false, reason: `Unknown command ${cmd}` };
-    if (this.state === 'Running') return { ok: false, reason: 'A command is already running' };
+    if (this.state === 'Running' && !this.interrupts.has(cmd)) return { ok: false, reason: 'A command is already running' };
     logChange(this.ctx, this, 'COMMAND', this.target, cmd);
     this.target = cmd;
     this.pv = cmd;

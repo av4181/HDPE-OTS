@@ -16,7 +16,7 @@ function filterPair(cx: number, y: number, name: [string, string], tags: { inl: 
 
 /** Sample flasher S-4003 (PFD 401, 1st reactor) en LPSR overhead guard filters S-4012A/B */
 export const sflScreen: Sketch = {
-  id: 'SFL', nav: 'SAMPLE FLASHER', title: 'Sample flasher S-4003 and LPSR overhead guard filters S-4012A/B', unit: 'SFL', w: 1000, h: 700, level: 2, parent: 'LPSEP',
+  id: 'SFL', nav: 'SAMPLE FLASHER', title: 'Sample flasher S-4003 and LPSR overhead guard filters S-4012A/B', unit: 'SFL', w: 1000, h: 760, level: 2, parent: 'LPSEP',
   items: shiftY([
     port(4, 112, 'LPSR gas from V-4003', 'r', 'DEGAS'), ...ln('gas', [38, 120, 420, 120], [{ tag: 'UZV-51001', x: 120, y: 120 }]),
     port(4, 232, 'Gas from S-3003 (PFD 301)', 'r', 'CAT'), ...ln('gas', [38, 240, 170, 240, 170, 120], []),
@@ -25,10 +25,14 @@ export const sflScreen: Sketch = {
     ...ln('gas', [360, 310, 360, 380, 860, 380], [{ tag: 'UZV-51004', x: 560, y: 380 }], { arr: true }), port(866, 372, 'To LPSR blower package PK-5002', 'r', 'LPSRC'),
     // sample flasher S-4003 (reactor 1 slurry → degasser)
     Z(16, 440, 560, 230, 'First reactor sample system'),
-    port(30, 512, 'From R-3001 (PFD 302)', 'r', 'REACT1'), ...ln('hc', [64, 520, 260, 520], [{ tag: 'UZV-51020', x: 190, y: 520 }], { arr: true }),
+    port(30, 512, 'From R-3001', 'r', 'REACT1'), ...ln('hc', [64, 520, 260, 520], [{ tag: 'XV-30127', x: 110, y: 520 }, { tag: 'XV-40060', x: 190, y: 520 }], { arr: true }), T(70, 484, 'R-3001 sample line – SEQ-4052', 'glabel b'),
     V(260, 480, 70, 100, 'S-4003', 'drum'), T(345, 560, 'S-4003 1st reactor sample flasher', 'glabel b'),
     ...ln('pow', [295, 580, 295, 640, 560, 640], [{ tag: 'UZV-51021', x: 295, y: 610 }], { arr: true }), port(566, 632, 'Flasher to V-4003', 'r', 'DEGAS'),
-    ai('QI-51001', 400, 480, 'Sample analyser'), ai('LI-51011', 400, 520, 'S-4003 level'), ai('TI-51012', 400, 560), sel('HS-51001', 130, 560, 'Sample sequence'),
+    ai('QI-51001', 400, 480, 'Sample analyser'), ai('LI-51011', 400, 520, 'S-4003 level'), ai('TI-51012', 400, 560), ai('PI-40062', 400, 600, 'Sample flasher pressure'),
+    // tweede reactor: identieke monsterlijn (OTS-aanname)
+    Z(600, 440, 390, 120, 'Second reactor sample system (OTS assumption: identical to R-3001)'),
+    port(606, 512, 'From R-3002', 'r', 'REACT2'), ...ln('hc', [640, 520, 770, 520], [{ tag: 'XV-30167', x: 670, y: 520 }, { tag: 'XV-50060', x: 735, y: 520 }], { arr: true }),
+    V(770, 485, 80, 70, 'R-3002 flasher', 'drum'), ai('PI-50062', 870, 485, 'Sample flasher pressure'), T(610, 484, 'R-3002 sample line – SEQ-4152', 'glabel b'),
   ], 30),
 };
 
@@ -188,7 +192,8 @@ export const analScreen: Sketch = {
     sel('HS-56001', 400, 100, 'Stream selection'), T(400, 92, 'Sample header', 'glabel b'),
     ...ln('an', [380, 292, 560, 292], [{ tag: 'UZV-56Z1', x: 470, y: 292 }], { arr: true }),
     V(560, 240, 120, 100, 'A-5601 GC', 'box'), ai('FI-56001', 440, 320, 'Sample flow'), ai('PI-56001', 440, 350, 'Sample pressure'),
-    ai('QI-56001', 700, 160, 'H2'), ai('QI-56002', 700, 200, 'C2='), ai('QI-56003', 700, 240, 'C4='), ai('QI-56004', 700, 280, 'C6='), T(700, 152, 'Analysis results'),
+    T(700, 84, 'GC results R-3001 (AE-40060)', 'glabel b'), ai('AE-40060A', 700, 100, 'C2= mol%'), ai('AE-40060B', 700, 136, 'H2 mol%'), ai('AE-40060C', 700, 172, 'C6= mol%'), ai('AY-40061', 700, 208, 'H2/C2= ratio'),
+    T(850, 84, 'GC results R-3002 (AE-50100)', 'glabel b'), ai('AE-50100A', 850, 100, 'C2= mol%'), ai('AE-50100B', 850, 136, 'H2 mol%'), ai('AE-50100C', 850, 172, 'C6= mol%'), ai('AY-50101', 850, 208, 'H2/C2= ratio'),
     ...ln('an', [680, 292, 900, 292], [{ tag: 'UZV-56Z2', x: 790, y: 292 }], { arr: true }), port(906, 284, 'Analyser vent (flare)', 'r', 'FLARE'),
     ...ln('an', [620, 340, 620, 430, 900, 430], [{ tag: 'UZV-56Z3', x: 760, y: 430 }], { arr: true }), port(906, 422, 'Sample return', 'r', 'SAS'),
   ], 30),

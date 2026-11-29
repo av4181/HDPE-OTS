@@ -188,7 +188,7 @@ function pidFaceplate(app: App, p: Pid): View {
   outField.el.classList.add('fpl-out-in');
   const step = p.span / 100;
   const slew = (dir: number) => h('button', { class: 'fpl-slew', title: dir > 0 ? 'Increase SP' : 'Decrease SP', onclick: () => { const r = p.setSp(p.sp + dir * step); if (!r.ok) toast(r.reason!, 'error'); } }, dir > 0 ? '▲' : '▼');
-  const modes: Mode[] = p.primary ? ['AUTO', 'MAN', 'CAS', 'OOS'] : ['AUTO', 'MAN', 'OOS'];
+  const modes: Mode[] = p.primary || p.casSpProvider ? ['AUTO', 'MAN', 'CAS', 'OOS'] : ['AUTO', 'MAN', 'OOS'];
   const mode = modeBox(modes, () => ({ target: p.target, actual: p.actual }), (m) => {
     const r = p.setMode(m as Mode);
     if (!r.ok) toast(r.reason!, 'error');

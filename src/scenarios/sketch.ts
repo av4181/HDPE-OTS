@@ -75,6 +75,7 @@ export function addSketchModules(plant: Plant, sketches: Sketch[], opts: { cfg?:
       if (it.t === 'g' && (it.k === 'cv' || it.k === 'lc') && it.ref && !seen.has(it.ref) && !sk.items.some((x) => x.t === 'g' && x.k === 'pid' && x.tag === it.ref)) sk.items.push({ t: 'g', k: 'pid', tag: it.ref, x: -999, y: -999 });
       if (it.t !== 'g' || it.k === 'cv' || it.k === 'lc' || seen.has(it.tag)) continue;
       seen.add(it.tag);
+      if (plant.mod(it.tag)) { mods.push(it.tag); continue; } // al door een procesmodule aangemaakt
       const ty = typeOf(it.tag);
       const desc = it.d ?? `${sk.nav} – ${it.tag}`;
       if (it.k === 'ai') {

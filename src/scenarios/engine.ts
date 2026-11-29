@@ -56,6 +56,8 @@ export interface GuideStep {
   /** geen modelcontrole mogelijk: de operator bevestigt zelf */
   confirm?: boolean;
   check?: (t: World, e: ScenarioEngine) => boolean;
+  /** voorwaarden die de stap afronden (live afgevinkt in het uitlegpaneel); zonder `check` is de stap klaar als alle voorwaarden waar zijn */
+  conds?: { label: string; ok: (t: World) => boolean }[];
   points?: number;
 }
 export interface GuidePhase { id: string; title: string; why: string }

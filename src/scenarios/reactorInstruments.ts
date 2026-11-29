@@ -18,11 +18,13 @@ export const GC_CYCLE = 900; // s
 export const GC_ANALYSIS = 300; // s
 const AL_FRAC = 0.237; // Al in TEAL (27/114)
 
-export interface Gc { c2: number; h2: number; c6: number; sampleAt: number; resultAt: number; snap: [number, number, number] | null }
+export interface Gc { lastAt: number; c2: number; h2: number; c6: number; sampleAt: number; resultAt: number; snap: [number, number, number] | null }
 export interface StartupModel {
   /** opstart-koppeling aan: reactiviteit volgt de katalysator-/TEAL-voeding */
   active: boolean;
   gc: [Gc, Gc];
+  /** monsterlijn beschikbaar (sample flasher sequence + analyser line-up); standaard altijd */
+  sampleOk: [() => boolean, () => boolean];
   /** ppm Al op het poeder uit de TEAL-flow en de productie */
   alPpm(n: 0 | 1): number;
 }
@@ -31,7 +33,8 @@ export function addReactorInstruments(plant: Plant, dc: Record<string, DiscreteD
   const ctx = plant.ctx;
   const st: StartupModel = {
     active: false,
-    gc: [0, 1].map((i) => ({ c2: rx[i].c2Mol, h2: rx[i].h2Mol, c6: rx[i].c6Mol, sampleAt: GC_CYCLE * (0.5 + 0.5 * i), resultAt: Infinity, snap: null })) as [Gc, Gc],
+    sampleOk: [() => true, () => true],
+    gc: [0, 1].map((i) => ({ lastAt: -1, c2: rx[i].c2Mol, h2: rx[i].h2Mol, c6: rx[i].c6Mol, sampleAt: GC_CYCLE * (0.5 + 0.5 * i), resultAt: Infinity, snap: null })) as [Gc, Gc],
     alPpm: (n) => (rx[n].rp > 0.2 ? Math.min(999, (plant.ai(n === 0 ? 'FT-30080' : 'FT-30081').pv * AL_FRAC * 1e6) / (rx[n].rp * 1000)) : 0),
   };
   const addAi = (unit: string, tag: string, desc: string, eu: string, lo: number, hi: number, read: () => number, dec = 1, noise = 0.002, lim: LimitSpec[] = [], tau = 2) => {
@@ -45,9 +48,10 @@ export function addReactorInstruments(plant: Plant, dc: Record<string, DiscreteD
     const g = st.gc[n];
     addAi(u, `${a}A`, `${nm} GC – ethylene (C2=) concentration`, 'mol%', 0, 20, () => g.c2, 2, 0, [{ param: 'LO_ALM', limit: 3, priority: 'ADVISORY' }], 0.5);
     addAi(u, `${a}B`, `${nm} GC – hydrogen concentration`, 'mol%', 0, 10, () => g.h2, 3, 0, [], 0.5);
-    addAi(u, `${a}C`, `${nm} GC – hexene (C6=) concentration`, 'mol%', 0, 5, () => g.c6, 3, 0, [{ param: 'HI_ALM', limit: 3.2, priority: 'WARNING' }], 0.5);
+    addAi(u, `${a}C`, `${nm} GC – hexene (C6=) concentration`, 'mol%', 0, 8, () => g.c6, 3, 0, [{ param: 'HI_ALM', limit: 6, priority: 'WARNING' }], 0.5);
     addAi(u, y, `${nm} H2/C2= molar ratio (from GC)`, 'mol/mol', 0, 0.5, () => (g.c2 > 0.05 ? g.h2 / g.c2 : 0), 3, 0, [], 0.5);
     addAi(u, z, `${nm} C6=/C2= molar ratio (from GC)`, 'mol/mol', 0, 0.5, () => (g.c2 > 0.05 ? g.c6 / g.c2 : 0), 3, 0, [{ param: 'HI_ALM', limit: 0.3, priority: 'WARNING' }], 0.5);
+    addAi(u, n === 0 ? 'AY-40063' : 'AY-50103', `${nm} C2= in the reactor – calculated from the mass balance (no GC delay)`, 'mol%', 0, 20, () => rx[n].c2Mol, 2, 0.001, [], 20);
     addAi(u, n === 0 ? 'XI-30132' : 'XI-30172', `${nm} solids content (wt% PE in slurry)`, '%wt', 0, 60, () => rx[n].w * 100, 1, 0.001, [{ param: 'HI_ALM', limit: 43, priority: 'WARNING' }], 10);
     const amps = () => (dc[n === 0 ? 'P-3001' : 'P-3002'].pv === 1 ? 120 + 0.8125 * (rx[n].dens - 400) : 0);
     addAi(u, n === 0 ? 'II-30341' : 'II-30342', `${nm} circulation pump motor current`, 'A', 0, 400, amps, 0, 0.004, [{ param: 'HI_ALM', limit: 285, priority: 'WARNING' }, { param: 'HI_HI_ALM', limit: 320, priority: 'CRITICAL' }], 3);
@@ -73,8 +77,8 @@ export function addReactorInstruments(plant: Plant, dc: Record<string, DiscreteD
         rx[n].tealInv = Math.max(0, rx[n].tealInv + (teal / 3600 - (rx[n].tealInv * q) / 100 / 3600) * dt);
       }
       const g = st.gc[n];
-      if (t >= g.sampleAt) { g.snap = [rx[n].c2Mol, rx[n].h2Mol, rx[n].c6Mol]; g.resultAt = t + GC_ANALYSIS; g.sampleAt = t + GC_CYCLE; }
-      if (g.snap && t >= g.resultAt) { [g.c2, g.h2, g.c6] = g.snap; g.snap = null; g.resultAt = Infinity; }
+      if (t >= g.sampleAt && st.sampleOk[n]()) { g.snap = [rx[n].c2Mol, rx[n].h2Mol, rx[n].c6Mol]; g.resultAt = t + GC_ANALYSIS; g.sampleAt = t + GC_CYCLE; }
+      if (g.snap && t >= g.resultAt) { [g.c2, g.h2, g.c6] = g.snap; g.snap = null; g.resultAt = Infinity; g.lastAt = t; }
     }
   });
   return st;

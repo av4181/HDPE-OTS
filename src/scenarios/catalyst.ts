@@ -10,6 +10,7 @@ import { addSketchModules } from './sketch';
 import { addDegasser, degasValveCfg } from './degasser';
 import { SKETCHES } from './screens';
 import type { ReactorProcess } from './reactorProcess';
+import { addSampleFlashers, type SampleLine } from './sampleFlasher';
 import { addReactorInstruments, type StartupModel } from './reactorInstruments';
 import { MOTOR_CFG, SELECTOR_CFG, VALVE_CFG } from './dcCfg';
 
@@ -47,6 +48,7 @@ export interface Catalyst {
   ui: { prompt: string | null };
   /** dagtank bijvullen uit catalyst-drums (Zg: V-3005 / Cr: V-3007) */
   chargeDayTank(t: CataType): void;
+  sample: [SampleLine, SampleLine];
   startSeq(cmd: string): boolean;
   /** STOP: de lopende cyclus wordt afgewerkt, daarna sluiten alle kleppen en wordt CAT_SEL ontgrendeld */
   stopSeq(): void;
@@ -391,7 +393,10 @@ export function buildCatalyst(seed = 7): Catalyst {
   }
   const { rx, cool, cl } = addStaticSections(plant, dc, { tea1: ft80, tea2: ft81 });
   const startup = addReactorInstruments(plant, dc, rx, P);
+  const sample = addSampleFlashers(plant, [() => dc['P-3001'].pv === 1, () => dc['P-3002'].pv === 1], ['SEQ-4052', 'SEQ-4152']);
+  startup.sampleOk = [() => !startup.active || sample[0].ok(), () => !startup.active || sample[1].ok()];
   addSketchModules(plant, SKETCHES, { cfg: degasValveCfg });
+  sample.forEach((l) => l.seq.run('START')); // "the sequence runs all the time during production"
   const degas = addDegasser(plant, rx);
   degas.startAll();
   // inschakel-transiënt van de AI-filters uitlopen zodat de simulator in stationaire toestand start
@@ -400,5 +405,5 @@ export function buildCatalyst(seed = 7): Catalyst {
   plant.journal.records.length = 0;
   plant.historian.sample(plant.clock.now());
   const chargeDayTank = (t: CataType): void => { P.chargeDayTank(t); };
-  return { plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, startup, ui, chargeDayTank, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
+  return { sample, plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, startup, ui, chargeDayTank, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
 }

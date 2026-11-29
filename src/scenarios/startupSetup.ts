@@ -17,6 +17,7 @@ export const FEEDS = {
 export function coldStart(c: Catalyst): void {
   const { plant, rx, dc, process: P, calc, startup } = c;
   startup.active = true;
+  c.sample.forEach((l) => l.reset()); // monsterlijnen dicht: de operator start SEQ-4052 / SEQ-4152
   rx.forEach((r) => r.coldStart(FINAL_T - 0.5));
   for (const n of [1, 2] as const) {
     const f = FEEDS[n];

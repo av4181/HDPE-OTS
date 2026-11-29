@@ -8,7 +8,7 @@ const mmss = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor
 export function readTag(app: App, tag: string): string {
   const m = app.plant.mod(tag);
   if (!m) return '–';
-  if (m.kind === 'AI') { const a = app.plant.ai(tag); return `${a.pv.toFixed(Math.abs(a.pv) < 10 ? 2 : Math.abs(a.pv) < 100 ? 1 : 0)} ${a.eu}`; }
+  if (m.kind === 'AI') { const a = app.plant.ai(tag); return `${a.pv.toFixed(Math.abs(a.pv) < 1 ? 3 : Math.abs(a.pv) < 10 ? 2 : Math.abs(a.pv) < 100 ? 1 : 0)} ${a.eu}`; }
   if (m.kind === 'PID') { const p = app.plant.pid(tag); const d = Math.abs(p.pv) < 10 ? 2 : Math.abs(p.pv) < 100 ? 1 : 0; return `PV ${p.pv.toFixed(d)} · SP ${p.sp.toFixed(d)} ${p.eu} · ${p.actual}`; }
   if (m.kind === 'DC') return app.plant.dc(tag).deviceState;
   if (m.kind === 'EM') return app.plant.em(tag).state;
@@ -29,6 +29,7 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
   const right = h('aside', { class: 'gd gd-right' });
   let live: { el: HTMLElement; tag: string }[] = [];
   let keyEls: { el: HTMLElement; tag: string }[] = [];
+  let condEls: { el: HTMLElement; ok: () => boolean }[] = [];
   let progEl: HTMLElement | null = null;
 
   const liveRow = (tag: string): HTMLElement => {
@@ -44,7 +45,7 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
     const idx = sel ?? Math.min(cur, steps.length - 1);
     const s: GuideStep = steps[idx];
     const ph = g.phases.find((p) => p.id === s.phase)!;
-    live = []; keyEls = [];
+    live = []; keyEls = []; condEls = [];
 
     // ---------------- links: uitleg ----------------
     const finished = cur >= steps.length;
@@ -57,6 +58,11 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
       h('div', { class: 'gd-sec why' }, h('div', { class: 'gd-lbl' }, 'Waarom?'), h('div', { class: 'gd-txt' }, s.why)),
       s.caution ? h('div', { class: 'gd-sec warn' }, h('div', { class: 'gd-lbl' }, 'Let op'), h('div', { class: 'gd-txt' }, s.caution)) : null,
       s.watch?.length ? h('div', { class: 'gd-sec' }, h('div', { class: 'gd-lbl' }, 'Bewaak (klik = faceplate)'), ...s.watch.map(liveRow)) : null,
+      s.conds?.length ? h('div', { class: 'gd-sec' }, h('div', { class: 'gd-lbl' }, 'Voorwaarden om door te gaan'), ...s.conds.map((c) => {
+        const li = h('div', { class: 'gd-cond' }); condEls.push({ el: li, ok: () => c.ok(e.t) });
+        li.textContent = `○ ${c.label}`;
+        return li;
+      })) : null,
       s.ref ? h('div', { class: 'gd-ref' }, `Bron: ${s.ref}`) : null,
       h('div', { class: 'gd-btns' },
         s.screen ? h('button', { class: 'ots-btn accent', onclick: () => app.showDisplay(s.screen!) }, 'Open scherm ▸') : null,
@@ -100,6 +106,7 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
   const refresh = (): void => {
     const k = `${e.current}|${e.results.map((r) => (r.doneAt === null ? 0 : 1)).join('')}|${sel}|${e.confirmed.size}`;
     if (k !== key) { key = k; build(); }
+    for (const c of condEls) { const ok = c.ok(); c.el.classList.toggle('ok', ok); c.el.textContent = c.el.textContent!.replace(/^[○✓]/, ok ? '✓' : '○'); }
     for (const l of [...live, ...keyEls]) l.el.textContent = readTag(app, l.tag);
     if (progEl) progEl.textContent = `${mmss(e.elapsed)} · ${Math.min(e.current, steps.length)}/${steps.length} · score ${e.percent}%`;
   };

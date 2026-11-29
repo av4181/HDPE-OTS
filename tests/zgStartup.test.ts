@@ -25,6 +25,7 @@ function expertRun(maxHours: number, opts: { skipTeal?: boolean } = {}) {
     const now = pl.clock.elapsed;
     const reacting = ai('JI-30003') > 0.5;
     switch (id) {
+      case 'a-gc': c.sample.forEach((l) => { if (l.seq.state !== 'Running') l.seq.run('START'); }); break;
       case 'a-sel': c.dc['HS-30129'].setSp(1); break;
       case 'a-seq': if (!c.repeat.on) c.startSeq('SEQ-3050B (Zg)'); break;
       case 'a-lir': if (c.dc['P-3008B'].pv !== 1) c.dc['P-3008B'].setSp(1); break;
@@ -33,8 +34,8 @@ function expertRun(maxHours: number, opts: { skipTeal?: boolean } = {}) {
       case 'a-solv': for (const n of [1, 2] as const) { setAuto(FEEDS[n].hsr, 2000); setAuto(FEEDS[n].lsr, 1500); } break;
       case 'b-h2-2': setAuto('FIC-30148', 1); break;
       case 'b-h2-1': setAuto('FIC-30108', 1); break;
-      case 'b-c2-2': setAuto('FIC-30142', c2(2) >= 3.0 ? 0 : 2000); break;
-      case 'b-c2-1': setAuto('FIC-30102', c2(1) >= 3.0 ? 0 : 2000); break;
+      case 'b-c2-2': setAuto('FIC-30142', ai('AY-50103') >= 4.5 ? 0 : 2000); break;
+      case 'b-c2-1': setAuto('FIC-30102', ai('AY-40063') >= 4.5 ? 0 : 2000); break;
       case 'c-teal-low': setAuto('FIC-30080', 1.5); setAuto('FIC-30081', 1.5); break;
       case 'c-cat': setAuto('FIC-30050', 1.0); break;
       case 'c-c2batch': for (const n of [1, 2] as const) setAuto(FEEDS[n].c2, c2(n) < 4.5 ? 2000 : 0); break;
@@ -52,12 +53,12 @@ function expertRun(maxHours: number, opts: { skipTeal?: boolean } = {}) {
         const p = ai(n === 1 ? 'JI-30001' : 'JI-30002'); if (p > 3) setAuto(FEEDS[n].teal, Math.max(1.0, (25 * p) / 237));
       }
       if (['d-solids', 'd-c6', 'd-tup', 'd-s39', 'd-rate'].includes(id) || ai('XI-30132') > 20) {
-        if (now - lastSolv > 900) {
+        if (now - lastSolv > (ai('XI-30132') >= 35 ? 300 : 900)) {
           lastSolv = now;
           for (const n of [1, 2] as const) {
             const sol = ai(n === 1 ? 'XI-30132' : 'XI-30172');
             const hsr = pl.pid(FEEDS[n].hsr), lsr = pl.pid(FEEDS[n].lsr);
-            if (sol >= 30 && hsr.target === 'AUTO' && hsr.sp < 9000) setAuto(FEEDS[n].hsr, hsr.sp + 500);
+            if (sol >= 30 && hsr.target === 'AUTO' && hsr.sp < 16000) setAuto(FEEDS[n].hsr, hsr.sp + (sol >= 35 ? 1000 : 500));
             if (sol >= 32 && lsr.target !== 'CAS') { lsr.setMode('CAS'); }
             if (lsr.target === 'CAS') pl.pid(FEEDS[n].dic).setSp(sol > 38.8 ? 547 : 547);
           }
