@@ -27,3 +27,12 @@ export const SELECTOR_CFG: DiscreteCfg = {
   abnormal: 0,
   failWord: ['Chromium Confirm Lost', 'Ziegler Confirm Lost'],
 };
+export const MODE_CFG: DiscreteCfg = {
+  spNames: ['NORMAL', 'ALTERNATE'],
+  pvNames: ['NORMAL', 'ALTERNATE'],
+  states: { off: 'Normal', on: 'Alternate', turningOn: 'To Alternate', turningOff: 'To Normal' },
+  transitTime: 1,
+  timeLimit: 5,
+  abnormal: 0,
+  failWord: ['Normal Confirm Lost', 'Alternate Confirm Lost'],
+};

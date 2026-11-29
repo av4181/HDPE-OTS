@@ -234,7 +234,7 @@ button { font-family: inherit; }
 .gem-em-state { padding: 3px 6px; font-weight: 600; }
 .gem-em.running { background: #fff3c4; } .gem-em.failed { background: #fcd5d5; }
 .ov-title { position: absolute; left: 40px; top: 30px; font-size: 20px; font-weight: 600; color: var(--ink-2); }
-.ov-tile { position: absolute; width: 200px; height: 90px; background: var(--vessel); border: 2px solid var(--vessel-line); border-radius: 3px; font: 600 16px 'Segoe UI', Arial; color: var(--ink); cursor: pointer; }
+.ov-tile { position: absolute; width: 175px; height: 90px; background: var(--vessel); border: 2px solid var(--vessel-line); border-radius: 3px; font: 600 16px 'Segoe UI', Arial; color: var(--ink); cursor: pointer; }
 .ov-tile:disabled { opacity: .5; cursor: default; }
 .ov-tile.p-critical, .ov-tile.p-warning, .ov-tile.p-advisory { border-width: 4px; }
 .ov-tile.p-critical { border-color: var(--crit); background: var(--vessel) !important; color: var(--ink) !important; }
@@ -297,3 +297,10 @@ button { font-family: inherit; }
 .pid-svg .plate { stroke: #5d7390; stroke-width: 1.5; opacity: .7; }
 /* smalle niveau-indicator in vaten */
 .pid-svg .lvl-track { fill: none; stroke: var(--line, #8a97a8); stroke-width: 1; }
+.pid-svg .port { fill: #bcd4ee; stroke: #5b7fa8; stroke-width: 1.5; }
+.pid-svg .port-tip { fill: #5b7fa8; }
+.pid-svg .zone2 { fill: rgba(150,155,165,.28); stroke: #a6acb6; stroke-width: 1; }
+.pid-svg .hxz { fill: none; stroke: #1b2a4a; stroke-width: 2; }
+.pid-svg .pout2 { fill: none; stroke: #1b2a4a; stroke-width: 3; }
+.pid-svg .pipe.thick .pipe-out { stroke-width: 6; }
+.pid-svg .pipe.dashed .pipe-out { stroke-width: 2; stroke-dasharray: 6 4; }

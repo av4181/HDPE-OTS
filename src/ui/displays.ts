@@ -3,6 +3,8 @@ import { fmt, h, makeStage, s } from './dom';
 import { aiGem, controlValveGem, emGem, motorGem, pidGem, valveGem, type Gem } from './gems';
 import { cocatDisplay, reactor1Display, reactor2Display, reactorCooling, reactorOverview } from './reactorDisplays';
 import { catalystCE, catalystDisplay, catalystTrends } from './catalystDisplay';
+import { sketchDisplay } from './sketchDisplay';
+import { SKETCHES } from '../scenarios/screens';
 import { penPaths, TrendChart } from './trend';
 
 /** Een procesdisplay (zoals een DeltaV-graphic): id, titel, revisie en een bouwfunctie die gems en animaties levert. */
@@ -54,9 +56,10 @@ const overview: DisplayDef = {
     const { outer, stage } = makeStage(1180, 560);
     stage.append(
       h('div', { class: 'ov-title' }, 'PLANT OVERVIEW'),
-      tile('CAT', 'CATALYST FEED', 120, 160, 'CATALYST'),
-      tile('COCAT', 'CO-CATALYST', 320, 160, 'COCAT'),
-      tile('REACT', 'REACTORS', 520, 160, ['R3001', 'R3002', 'INTERM', 'COOLSYS']),
+      ...[
+        ['FEED', 'FEED', 'FEED'], ['CRPREP', 'CR CAT PREP', 'CRPREP'], ['CAT', 'CATALYST FEED', 'CATALYST'], ['COCAT', 'CO-CATALYST', 'COCAT'], ['REACT', 'REACTORS', ['R3001', 'R3002', 'INTERM', 'COOLSYS']], ['SLURRY', 'RX SLURRY', 'SLURRY'],
+        ['DEGAS', 'DEGASSING', 'DEGAS'], ['LPSEP', 'LP SEPARATION', 'LPSEP'], ['ADDIT', 'RESIN ADDITIVES', 'ADDIT'], ['EXTR', 'EXTRUDER', 'EXTR'], ['FLARE', 'FLARE', 'FLARE'], ['UTIL', 'UTILITIES', 'UTIL'],
+      ].map(([id, lab, u], i) => tile(id as string, lab as string, 30 + (i % 6) * 190, i < 6 ? 150 : 290, u as string | string[])),
     );
     return {
       el: outer,
@@ -72,6 +75,11 @@ const overview: DisplayDef = {
   },
 };
 
-export const DISPLAYS: DisplayDef[] = [overview, catalystDisplay, catalystCE, catalystTrends, cocatDisplay, reactorOverview, reactor1Display, reactor2Display, reactorCooling];
+const SK = Object.fromEntries(SKETCHES.map((x) => [x.id, sketchDisplay(x)]));
+/** Volgorde = tabvolgorde (procesvolgorde van OSBL-feed tot utilities). */
+export const DISPLAYS: DisplayDef[] = [
+  overview, SK.FEED, SK.CRPREP, catalystDisplay, catalystCE, catalystTrends, cocatDisplay, reactorOverview, reactor1Display, reactor2Display, reactorCooling,
+  SK.SLURRY, SK.DEGAS, SK.LPSEP, SK.ADDIT, SK.EXTR, SK.FLARE, SK.UTIL,
+];
 export const DISPLAY_SET = { name: 'MainProcess', home: 'OVERVIEW' };
 export const displayChildren = (id: string): DisplayDef[] => DISPLAYS.filter((d) => d.parent === id);

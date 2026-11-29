@@ -108,3 +108,9 @@ Motor Control, Regulatory Control, Trending, Cascade, Unit Alarms, Equipment Mod
 - Kill gas (CO): header → XV-30110/XV-30150 → bovenkant reactor op COOL, REACT en R-3001/R-3002.
 - Solids in control: dynamische vaste-stofbalans, DI-30131/30161 berekend; DIC-30131/30161 is master van de LSR-flow (FIC-30103/30143, CAS).
 - Nog te doen uit de nieuwe documenten: H2/C2-ratioregeling met split-range (FIC-30104/30108), catalyst feed control, N2-spoelverbindingen, R2-outlets A/B, hot return.
+
+## v0.11 (v14) – schermen uit SHELL_DCS_Graphics
+- Negen nieuwe schermen als data (`src/scenarios/screens/*.ts`, generiek raamwerk `src/scenarios/sketch.ts` + `src/ui/sketchDisplay.ts`): FEED, CR CAT PREP (vendor-unit), RX SLURRY, DEGASSING, LP SEPARATION, RESIN ADDITIVES, EXTRUDER, FLARE, UTILITIES. "PE3" is uit alle namen verwijderd.
+- Instrumenten, kleppen, motoren zijn bedienbaar maar nog niet gekoppeld aan een procesmodel; tags volgen de bestaande conventie (430xxx → 30xxx, 450xxx → 50xxx, …). Verbindingen volgen later.
+- Tabvolgorde = procesvolgorde; het overzicht heeft nu 12 tegels.
+- Nog te doen: V-3009 leegloop/catalystbereiding op het catalyst-feedscherm, piping-details op de nieuwe schermen verfijnen.
