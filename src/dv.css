@@ -295,3 +295,5 @@ button { font-family: inherit; }
 .pid-svg .glabel.dim { fill: #55607a; font-weight: 500; font-size: 11px; }
 .pid-svg .zone-line { stroke: #8a94a0; stroke-width: 1.5; stroke-dasharray: 6 5; }
 .pid-svg .plate { stroke: #5d7390; stroke-width: 1.5; opacity: .7; }
+/* smalle niveau-indicator in vaten */
+.pid-svg .lvl-track { fill: none; stroke: var(--line, #8a97a8); stroke-width: 1; }

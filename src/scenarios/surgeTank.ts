@@ -15,7 +15,6 @@ import { DiscreteDevice } from '../dcs/discrete';
 import { Pid } from '../dcs/pid';
 import type { Plant } from '../dcs/plant';
 import { MOTOR_CFG, VALVE_CFG } from './dcCfg';
-import type { ReactorProcess } from './reactorProcess';
 
 export const UNIT_COOLSYS = 'COOLSYS';
 const TANK_M3 = 30; // nuttig volume 0–100 %
@@ -61,7 +60,7 @@ export interface CoolingSystem {
   li: AnalogInput;
 }
 
-export function addSurgeTank(plant: Plant, dc: Record<string, DiscreteDevice>, rx: [ReactorProcess, ReactorProcess]): CoolingSystem {
+export function addSurgeTank(plant: Plant, dc: Record<string, DiscreteDevice>, getTavg: () => number): CoolingSystem {
   const ctx = plant.ctx;
   const U = UNIT_COOLSYS;
   const proc = new SurgeTankProcess();
@@ -90,7 +89,6 @@ export function addSurgeTank(plant: Plant, dc: Record<string, DiscreteDevice>, r
     return dc[tag];
   };
   const xv = mk('XV-30220', 'V-3002 polished water make-up block valve', 'VALVE', 1);
-  mk('XV-30221', 'V-3002 nitrogen supply valve', 'VALVE', 1);
   const pa = mk('P-3004A', 'Reactor coolant circulation pump P-3004A', 'MOTOR', 1);
   const pb = mk('P-3004B', 'Reactor coolant circulation pump P-3004B (stand-by)', 'MOTOR', 0);
 
@@ -106,8 +104,8 @@ export function addSurgeTank(plant: Plant, dc: Record<string, DiscreteDevice>, r
   // controlevolgorde (vóór modules): proces aansturen; I-3007-O na modules
   plant.onPre((dt) => {
     const valve = (proc.lvStuckOpen ? 1 : lic.out / 100) * (xv.position ?? 0);
-    const tAvg = (rx[0].Tloop + rx[1].Tloop) / 2 + 0; // lus-gemiddelde
-    proc.update(dt, { valve, n2Out: pic.out * (dc['XV-30221'].position ?? 0), tAvg });
+    const tAvg = getTavg(); // lus-gemiddelde
+    proc.update(dt, { valve, n2Out: pic.out, tAvg });
   });
   plant.onPost(() => {
     if (!proc.i3007) return;

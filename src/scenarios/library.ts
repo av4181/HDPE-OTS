@@ -50,20 +50,20 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'S3-HIGH-T',
-    title: 'S3 · Hoge reactortemperatuur (koelwaterkleppen naar plaatkoelers)',
+    title: 'S3 · Hoge reactortemperatuur (verminderde koeling via de plaatkoelers)',
     level: 'gevorderd',
     briefing: 'Beide reactoren draaien normaal. Bewaak de reactortemperatuur en het koelsysteem.',
     instructorNote:
-      'De koelwaterkleppen naar de plaatkoelers raken beperkt (restrictie 0 → 70 % in 2 min, malfunction WMr_restrict_valves_to_plate_coolers). Het koelvermogen daalt, de reactoren worden warmer. Goede reactie: alarmen bevestigen en de reactiewarmte verlagen (ethyleenflow naar R-3001 en R-3002 terugnemen) of de reactor killen.',
-    timeline: [{ at: 30, ramp: 120, label: 'Restrictie koelwaterkleppen naar plaatkoelers (0 → 70 %)', apply: (t, f) => t.rx.forEach((r) => (r.restrict = 0.7 * f)) }],
+      'De koelkring naar de plaatkoelers degradeert (malfunction WMr_restrict_valves_to_plate_coolers: TZV-30227/30267 beperkt tot 30 %; E-3002A/B 50 % vervuild; koeltoren +4 °C). Het koelvermogen daalt, beide reactoren worden warmer (piek ≈ 110 °C zonder ingreep). Goede reactie: alarmen bevestigen en de reactiewarmte verlagen (ethyleenflow naar R-3001 en R-3002 terugnemen) of de reactor killen.',
+    timeline: [{ at: 30, ramp: 120, label: 'Restrictie TZV (0 → 70 %), vervuiling E-3002 (0 → 50 %), koelwater +4 °C', apply: (t, f) => { t.cl.loop.restrict = [0.7 * f, 0.7 * f]; t.cl.loop.foul = 0.5 * f; t.cl.loop.tcw = 30 + 4 * f; } }],
     actions: [
       { id: 'ack', text: 'Bevestig het hoge temperatuuralarm van R-3001', hint: 'Lees de alarmbanner.', from: 30, until: 900, points: 20, check: (t) => alarmAcked(t, 'TI-30130/HI_ALM'), why: 'Het eerste signaal van een koelprobleem is een stijgende reactortemperatuur.' },
       { id: 'c2-1', text: 'Neem de ethyleenflow naar R-3001 terug (FIC-30102 SP ≤ 11000 kg/h)', hint: 'Minder ethyleen = minder reactiewarmte.', from: 30, until: 1200, points: 30, check: (t) => t.plant.pid('FIC-30102').sp <= 11000, why: 'De reactiewarmte is evenredig met de productie; terugnemen van de voeding verlaagt de warmtebelasting.' },
       { id: 'c2-2', text: 'Neem de ethyleenflow naar R-3002 terug (FIC-30142 SP ≤ 10500 kg/h)', hint: 'Beide reactoren hebben hetzelfde probleem.', from: 30, until: 1200, points: 30, check: (t) => t.plant.pid('FIC-30142').sp <= 10500, why: 'Beide reactoren delen het koelsysteem.' },
-      { id: 'safe', text: 'Reactortemperaturen blijven onder 92 °C', hint: 'Controleer de trend.', from: 900, until: 2400, points: 20, check: (t) => maxT(t) < 92, why: 'Doel van de ingreep: temperatuur onder controle zonder de reactor te killen.' },
+      { id: 'safe', text: 'Reactortemperaturen blijven onder 92 °C', hint: 'Controleer de trend.', from: 1800, until: 2800, points: 20, check: (t) => maxT(t) < 92, why: 'Doel van de ingreep: temperatuur onder controle zonder de reactor te killen.' },
     ],
-    penalties: [{ id: 'kill', text: 'Reactor gekild of temperatuur boven 95 °C', points: 20, check: (t) => t.rx.some((r) => r.killed) || maxT(t) > 95 }],
-    maxTime: 3000,
+    penalties: [{ id: 'kill', text: 'Reactor gekild of temperatuur boven 105 °C', points: 20, check: (t) => t.rx.some((r) => r.killed) || maxT(t) > 105 }],
+    maxTime: 3200,
     speedHint: 10,
   },
 ];

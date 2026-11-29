@@ -5,6 +5,7 @@ import type { Plant } from '../dcs/plant';
 import type { LimitSpec } from '../dcs/limits';
 import { ReactorProcess } from './reactorProcess';
 import { addSurgeTank, type CoolingSystem } from './surgeTank';
+import { addCoolingLoop, type CoolingControl } from './coolingLoop';
 import { MOTOR_CFG, SELECTOR_CFG, VALVE_CFG } from './dcCfg';
 
 /**
@@ -16,7 +17,7 @@ export const REACTOR_UNITS = { COCAT: 'COCAT', R1: 'R3001', R2: 'R3002', INTERM:
 
 export interface StaticSection { tags: Record<string, string[]> }
 
-export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevice>, existing: { tea1: AnalogInput; tea2: AnalogInput }): { rx: [ReactorProcess, ReactorProcess]; cool: CoolingSystem } {
+export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevice>, existing: { tea1: AnalogInput; tea2: AnalogInput }): { rx: [ReactorProcess, ReactorProcess]; cool: CoolingSystem; cl: CoolingControl } {
   const ctx = plant.ctx;
   const mods: Record<string, string[]> = { COCAT: [], R3001: [], R3002: [], INTERM: [] };
   const reg = (unit: string, tag: string) => mods[unit].push(tag);
@@ -81,24 +82,17 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     pid(u, `FIC-30${f[4]}`, `${nm} hydrogen flow – low range`, 'kg/h', 0, 10, n === 1 ? 1.2 : 1.0, 21);
     const t = n === 1 ? [130, 133, 123, 126] : [170, 174, 163, 166];
     const T0 = n === 1 ? 85 : 80;
-    const rx = new ReactorProcess({ flag: n, h20: n === 1 ? 13.7 : 12.0, T0, c20: n === 1 ? 14500 : 13800, feed0: n === 1 ? 29800 : 28200, v0: 0.48 });
+    const rx = new ReactorProcess({ dens0: n === 1 ? 560 : 570, flag: n, h20: n === 1 ? 13.7 : 12.0, T0, c20: n === 1 ? 14500 : 13800, feed0: n === 1 ? 29800 : 28200 });
     rxs[n - 1] = rx;
     const ticTag = n === 1 ? 'TIC-30120' : 'TIC-30160';
     const hiLim: LimitSpec[] = [{ param: 'HI_ALM', limit: T0 + 2, priority: 'WARNING' }, { param: 'HI_HI_ALM', limit: T0 + 5, priority: 'CRITICAL' }];
     const dtOff = [0.1, -0.1, 0.0, 0.15];
     t.forEach((x, i) => ai(u, `TI-30${x}`, `${nm} reactor temperature ${['top elbow 1', 'top elbow 2', 'loop L2-L3', 'bottom leg 4 (pump suction)'][i]}`, '°C', 50, 120, T0, 1, 0.0008, () => rx.T + dtOff[i], hiLim, 3));
     const tavg = () => t.reduce((s, x) => s + plant.ai(`TI-30${x}`).pv, 0) / t.length;
-    const tic = realPid(u, ticTag, `${nm} reactor temperature controller (cooling water valves A/B)`, '°C', 50, 120, tavg, { kp: 6, ti: 150, direct: true }, T0, 48, hiLim.map((l) => ({ ...l, param: l.param })));
-    ai(u, n === 1 ? 'FI-30121' : 'FI-30161', `${nm} cooling water flow to plate coolers`, 'm³/h', 0, 900, 420, 0, 0.004, () => rx.flowCw, [{ param: 'LO_ALM', limit: 300, priority: 'WARNING' }], 3);
-    ai(u, n === 1 ? 'TI-30121' : 'TI-30161', `${nm} jacket coolant supply temperature`, '°C', 0, 100, 60, 1, 0.003, () => rx.supplyT, [], 5);
-    ai(u, n === 1 ? 'TI-30122' : 'TI-30162', `${nm} jacket coolant return temperature`, '°C', 0, 100, 65, 1, 0.003, () => rx.returnT, [{ param: 'HI_ALM', limit: 72, priority: 'WARNING' }], 5);
-    ai(u, n === 1 ? 'TI-30124' : 'TI-30164', `${nm} cooling water supply (CWS) temperature`, '°C', 0, 60, 30, 1, 0.003, () => rx.cfg.tcws, [], 5);
-    ai(u, n === 1 ? 'TI-30125' : 'TI-30165', `${nm} cooling water return (CWR) temperature`, '°C', 0, 80, 45, 1, 0.003, () => rx.cfg.tcws + (rx.qJacket / Math.max(1, (rx.flowCw * 1000 / 3600) * 4.18)), [], 8);
-    ai(u, n === 1 ? 'PDI-30121' : 'PDI-30161', `${nm} plate coolers differential pressure (cooling water side)`, 'bar', 0, 3, 0.8, 2, 0.003, () => 0.8 * Math.pow(Math.max(0, rx.flowCw) / 420, 2) * (1 + 1.5 * rx.foul), [], 4);
-    motor(u, n === 1 ? 'P-3011' : 'P-3012', `${nm} jacket coolant circulation pump`, 1);
+    const tic = realPid(u, ticTag, `${nm} reactor temperature controller (cascade: SP of cold coolant temperature controller)`, '°C', 50, 120, tavg, { kp: 1.5, ti: 450, direct: false }, T0, (rx.cfg.ts0 - 10) / 0.8, hiLim.map((l) => ({ ...l, param: l.param })));
     valve(u, n === 1 ? 'XV-30110' : 'XV-30150', `${nm} KILL gas (CO) injection valve`, 0);
     pid(u, n === 1 ? 'PIC-30138' : 'PIC-30175', `${nm} reactor pressure controller`, 'barg', 0, 50, n === 1 ? 37.5 : 35.0, 44);
-    ai(u, n === 1 ? 'DI-30131' : 'DI-30161', `${nm} slurry density`, 'kg/m³', 400, 800, n === 1 ? 560 : 570, 0);
+    ai(u, n === 1 ? 'DI-30131' : 'DI-30161', `${nm} slurry density`, 'kg/m³', 400, 800, n === 1 ? 560 : 570, 0, 0.001, () => rxs[n - 1].dens, [{ param: 'HI_ALM', limit: (n === 1 ? 560 : 570) + 35, priority: 'WARNING' }], 20);
     ai(u, n === 1 ? 'PI-30341' : 'PI-30342', `${nm} circulation pump differential pressure`, 'bar', 0, 10, 3.2, 1);
     ai(u, n === 1 ? 'FI-30341' : 'FI-30342', `${nm} slurry withdrawal flow`, 'm³/h', 0, 100, n === 1 ? 31 : 29, 1);
     ai(u, n === 1 ? 'JI-30001' : 'JI-30002', `${nm} production rate`, 't/h', 0, 40, n === 1 ? 12.4 : 11.3, 1, 0.003, () => rxs[n - 1].rp, [], 20);
@@ -111,16 +105,30 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     valve(u, n === 1 ? 'UZV-30131' : 'UZV-30171', `${nm} drain valve`, 0);
   };
   R(1); R(2);
-  const cool = addSurgeTank(plant, dc, rxs);
+  // ---- Solids in control (Chapter 6): slurrydichtheid (DIC) is master van de LSR-flow (FIC-30103/30143). Meer LSR = lagere solids. ----
+  for (const n of [1, 2] as const) {
+    const u = n === 1 ? 'R3001' : 'R3002', nm = n === 1 ? 'R-3001' : 'R-3002';
+    const di = plant.ai(n === 1 ? 'DI-30131' : 'DI-30161');
+    const sec = plant.pid(n === 1 ? 'FIC-30103' : 'FIC-30143');
+    const m = realPid(u, n === 1 ? 'DIC-30131' : 'DIC-30161', `${nm} solids-in controller (slurry density; cascade: SP of LSR flow)`, 'kg/m³', 400, 800, () => di.pv, { kp: 1.0, ti: 1800, direct: true }, n === 1 ? 560 : 570, sec.spToOut(sec.sp));
+    sec.primary = m; m.secondary = sec;
+    sec.setMode('CAS');
+  }
+  let clRef: CoolingControl | null = null;
+  const cool = addSurgeTank(plant, dc, () => clRef?.loop.tAvg ?? 62);
+  const mods2 = { R: [mods.R3001, mods.R3002] as [string[], string[]], C: [] as string[] };
+  const cl = addCoolingLoop(plant, dc, rxs, [plant.pid('TIC-30120'), plant.pid('TIC-30160')], mods2);
+  clRef = cl;
   plant.onPre((dt) => {
+    const pump = dc['P-3004A'].pv === 1 || dc['P-3004B'].pv === 1;
+    cl.loop.step(dt, { a: [cl.tic227[0].out, cl.tic227[1].out], sum: [cl.fic224[0].out, cl.fic224[1].out], pump, steam: dc['XV-30221'].position ?? 0 });
     for (const n of [1, 2] as const) {
       const f = n === 1 ? [101, 102, 103, 104] : [141, 142, 143, 144];
-      const u = n === 1 ? 'R3001' : 'R3002';
       const c2 = plant.pid(`FIC-30${f[1]}`).pv;
       const feed = plant.pid(`FIC-30${f[0]}`).pv + c2 + plant.pid(`FIC-30${f[2]}`).pv;
-      rxs[n - 1].update(dt, { c2, feed, valve: plant.pid(n === 1 ? 'TIC-30120' : 'TIC-30160').out / 100, pumpOn: (dc['P-3004A'].pv === 1 || dc['P-3004B'].pv === 1) && dc[n === 1 ? 'P-3001' : 'P-3002'].pv === 1 && dc[n === 1 ? 'P-3011' : 'P-3012'].pv === 1, kill: dc[n === 1 ? 'XV-30110' : 'XV-30150'].pv === 1, h2: plant.pid(`FIC-30${f[3]}`).pv + plant.pid(`FIC-30${n === 1 ? 108 : 148}`).pv });
-      void u;
+      rxs[n - 1].update(dt, { c2, feed, ts: cl.loop.Ts[n - 1], fj: cl.loop.F[n - 1], circ: dc[n === 1 ? 'P-3001' : 'P-3002'].pv === 1, kill: dc[n === 1 ? 'XV-30110' : 'XV-30150'].pv === 1, h2: plant.pid(`FIC-30${f[3]}`).pv + plant.pid(`FIC-30${n === 1 ? 108 : 148}`).pv });
     }
+    cl.loop.absorb(rxs);
   });
 
   // ---------------- Intermediate treatment (tussen R-3001 en R-3002) ----------------
@@ -144,6 +152,7 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
   const desc: Record<string, string> = {
     COCAT: 'Co-catalyst system (containers, V-3015/V-3016, P-3009/P-3010)', R3001: 'Reactor R-3001', R3002: 'Reactor R-3002', INTERM: 'Intermediate treatment (V-3004, P-3005/6/7)',
   };
+  plant.units.find((x) => x.tag === 'COOLSYS')?.modules.push(...mods2.C);
   for (const k of Object.keys(mods)) plant.units.push({ tag: k, description: desc[k], area: ctx.area, modules: mods[k] });
-  return { rx: rxs, cool };
+  return { rx: rxs, cool, cl };
 }

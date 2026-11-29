@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ReactorProcess } from '../src/scenarios/reactorProcess';
 
-const mk = () => new ReactorProcess({ T0: 85, c20: 14500, feed0: 29800, v0: 0.48 });
+const mk = () => new ReactorProcess({ T0: 85, c20: 14500, feed0: 29800 });
 const run = (r: ReactorProcess, secs: number, u: Partial<Parameters<ReactorProcess['update']>[1]> = {}) => {
-  for (let i = 0; i < secs; i++) r.update(1, { c2: 14500, feed: 29800, valve: 0.48, pumpOn: true, kill: false, ...u });
+  for (let i = 0; i < secs; i++) r.update(1, { c2: 14500, feed: 29800, ts: 57, fj: 1400, kill: false, ...u });
 };
 describe('ReactorProcess', () => {
   it('stationair in nominale toestand', () => {
@@ -11,53 +11,69 @@ describe('ReactorProcess', () => {
     expect(Math.abs(r.T - 85)).toBeLessThan(0.3);
     expect(r.rp).toBeGreaterThan(12);
   });
-  it('meer koelwater → lagere temperatuur', () => {
-    const r = mk(); run(r, 1800, { valve: 0.7 });
+  it('koudere koelmiddelaanvoer → lagere temperatuur', () => {
+    const r = mk(); run(r, 1800, { ts: 50 });
     expect(r.T).toBeLessThan(84);
   });
-  it('restrictie van de koelwaterklep → temperatuur stijgt, productie stijgt mee', () => {
-    const r = mk(); r.restrict = 0.7; run(r, 900);
-    expect(r.T).toBeGreaterThan(89);
+  it('warmere aanvoer / minder koelmiddelflow → temperatuur stijgt, productie stijgt mee', () => {
+    const r = mk(); run(r, 900, { ts: 62, fj: 800 });
+    expect(r.T).toBeGreaterThan(88);
     expect(r.rp).toBeGreaterThan(12.4);
   });
   it('KILL stopt de reactie en temperatuur daalt', () => {
-    const r = mk(); r.restrict = 0.7; run(r, 600);
-    const hot = r.T; run(r, 900, { kill: true });
+    const r = mk(); run(r, 600, { ts: 62, fj: 800 });
+    const hot = r.T; run(r, 900, { kill: true, ts: 62, fj: 800 });
     expect(r.rp).toBeLessThan(1);
     expect(r.T).toBeLessThan(hot);
     expect(r.killed).toBe(true);
   });
-  it('pompuitval en fouling verhogen de temperatuur', () => {
-    const a = mk(); run(a, 1200, { pumpOn: false });
-    const b = mk(); b.foul = 1; run(b, 1200);
+  it('geen koelmiddelflow (pomp P-3004 uit) en gestopte slurrypomp verhogen de temperatuur', () => {
+    const a = mk(); run(a, 1200, { fj: 0 });
+    const b = mk(); run(b, 1200, { circ: false });
     expect(a.T).toBeGreaterThan(86); expect(b.T).toBeGreaterThan(85.5);
   });
 });
 
 import { buildCatalyst } from '../src/scenarios/catalyst';
-describe('Reactor in plant (closed loop)', () => {
-  it('stabiel op SP zonder storing', () => {
-    const c = buildCatalyst();
-    for (let i = 0; i < 1200; i++) c.plant.tick(1);
+describe('Reactor + koelcircuit in plant (closed loop)', () => {
+  const tick = (c: ReturnType<typeof buildCatalyst>, n: number) => { for (let i = 0; i < n; i++) c.plant.tick(1); };
+  it('stabiel op SP zonder storing; TIC-cascade stuurt de koude koelmiddeltemperatuur', () => {
+    const c = buildCatalyst(); tick(c, 1200);
     expect(Math.abs(c.plant.ai('TI-30130').pv - 85)).toBeLessThan(0.8);
-    expect(c.plant.pid('TIC-30120').out).toBeGreaterThan(35);
-    expect(c.plant.pid('TIC-30120').out).toBeLessThan(65);
+    expect(Math.abs(c.plant.pid('TIC-30227').pv - c.plant.pid('TIC-30227').sp)).toBeLessThan(1);
+    expect(c.plant.pid('TIC-30227').actual).toBe('CAS');
+    expect(Math.abs(c.plant.ai('FI-30224').pv - 1400)).toBeLessThan(40);
   });
-  it('scenario Wuhan: klepbeperking → koelwaterflow valt, temperatuur stijgt, alarm; KILL door operator', () => {
-    const c = buildCatalyst();
-    for (let i = 0; i < 300; i++) c.plant.tick(1);
-    c.rx[0].restrict = 0.7; c.rx[1].restrict = 0.7;
-    for (let i = 0; i < 900; i++) c.plant.tick(1);
-    expect(c.plant.pid('TIC-30120').out).toBeGreaterThan(80);
+  it('beide reactoren delen één pomp: P-3004A uit → stand-by B starten herstelt de koeling', () => {
+    const c = buildCatalyst(); tick(c, 300);
+    c.dc['P-3004A'].casCommand(0); tick(c, 120);
+    expect(c.plant.ai('FI-30224').pv).toBeLessThan(100);
+    expect(c.plant.ai('FI-30264').pv).toBeLessThan(100);
+    c.dc['P-3004B'].casCommand(1); tick(c, 600);
+    expect(c.plant.ai('FI-30224').pv).toBeGreaterThan(1200);
+    expect(c.rx[0].T).toBeLessThan(90);
+  });
+  it('scenario Wuhan: klepbeperking naar plaatkoelers → regelaars volledig open, koelmiddelflow valt, temperatuur stijgt, alarm; KILL door operator', () => {
+    const c = buildCatalyst(); tick(c, 300);
+    c.cl.loop.restrict = [0.75, 0.75]; tick(c, 600);
+    expect(c.plant.pid('TIC-30227').out).toBeGreaterThan(90);
     expect(c.plant.ai('TI-30130').pv).toBeGreaterThan(87);
     const act = [...c.plant.alarms.alarms.values()].map((a: any) => `${a.def?.module ?? a.module}:${a.def?.param ?? a.param}`);
-    expect(act.some((s) => s.startsWith('FI-30121'))).toBe(true);
+    expect(act.some((s) => s.startsWith('FI-30224'))).toBe(true);
     expect(act.some((s) => s.startsWith('TI-30130'))).toBe(true);
     const hot = c.plant.ai('TI-30130').pv;
     c.dc['XV-30110'].casCommand(1);
-    for (let i = 0; i < 600; i++) c.plant.tick(1);
+    tick(c, 900);
     expect(c.rx[0].rp).toBeLessThan(2);
     expect(c.plant.ai('TI-30130').pv).toBeLessThan(hot - 3);
+  });
+  it('opstartverwarming: stoom op E-3003 (XV-30221) verwarmt het koelmiddel; I-3006-O sluit de stoom bij hoge temperatuur', () => {
+    const c = buildCatalyst(); tick(c, 100);
+    const t0 = c.plant.ai('TI-30121').pv;
+    c.dc['XV-30221'].casCommand(1); tick(c, 400);
+    expect(c.cl.loop.steamKw).toBeGreaterThan(1000);
+    expect(c.rx[0].T).toBeGreaterThan(85.5);
+    expect(t0).toBeGreaterThan(50);
   });
 });
 

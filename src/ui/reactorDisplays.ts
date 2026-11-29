@@ -42,7 +42,7 @@ export const cocatDisplay: DisplayDef = {
     const { outer, stage } = makeStage(W, H);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
     const fill = (x: number, y: number, w: number) => s('rect', { x, y, width: w, height: 0, class: 'tank-fill' });
-    const f15 = fill(281, 250, 38), f16 = fill(621, 250, 38);
+    const f15 = fill(296, 250, 8), f16 = fill(636, 250, 8);
     svg.append(
       lab(160, 80, 'Vent / N2 header', 'glabel dim'),
       pipe('M 140 95 L 1020 95 L 1020 123'), pipe('M 300 95 L 300 250'), pipe('M 640 95 L 640 250'), pipe('M 140 95 L 140 392'), pipe('M 500 95 L 500 392'),
@@ -134,10 +134,14 @@ export const reactorOverview: DisplayDef = {
       add(pidGem(app, t.cocat, x0, 550)); add(aiGem(app, t.cocat === 'FIC-30080' ? 'FT-30080' : 'FT-30081', x0 + 160, 560));
       // reactor
       svg.append(loopReactor(app, coll + 10, 260, 140, 240, `R-300${c.n}`, `REACT${c.n}`));
+      // CO kill gas: header → XV → bovenkant reactor
+      svg.append(pipe(`M ${coll + 80} 168 L ${coll + 80} 196`), pipe(`M ${coll + 80} 240 L ${coll + 80} 266`), lab(coll + 92, 178, 'CO kill gas', 'glabel dim'));
+      add(valveGem(app, c.n === 1 ? 'XV-30110' : 'XV-30150', coll + 58, 196, { vertical: true }));
       add(motorGem(app, t.pump, cx - 60, 515));
       svg.append(pipe(`M ${coll + 150} 270 L ${c.n === 1 ? 630 : 1255} 270`));
       t.ti.forEach((tag, i) => add(aiGem(app, tag, coll + 170, 280 + i * 45)));
       add(pidGem(app, t.tic, coll + 170, 420)); add(pidGem(app, t.pic, coll + 170, 495));
+      add(aiGem(app, c.n === 1 ? 'DI-30131' : 'DI-30161', x0 + 160, 218));
       // productinfo
       const ix = c.n === 1 ? 1270 : 1430;
       svg.append(lab(ix, 22, `R-300${c.n}`, 'glabel b'));
@@ -166,89 +170,120 @@ export const reactorOverview: DisplayDef = {
 };
 
 
-/* ============================================================ REACTOR COOLING (dubbele mantel, gesloten koelcircuit) ============================================================ */
+/* ============================================================ REACTOR COOLING (04.03 Reactor cooling system / Innovene S TMG) ============================================================
+ * V-3002 surge tank → P-3004A/B (één pomp, één stand-by) → per reactor: koelerkant (E-3002A/B, regelklep TZV) + bypass (FZV) → mix → mantel → hot return.
+ * Koelwaterzijde van E-3002 = constante stroom vanuit de koeltoren (voorlopig niet geregeld). E-3003 = opstartverwarmer (LS-stoom).
+ */
 export const reactorCooling: DisplayDef = {
-  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling – jackets, plate coolers and cooling water', revisions: ['REV.2  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'COOLSYS'], level: 3, parent: 'REACT',
+  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling – surge tank V-3002, pumps P-3004A/B, coolers E-3002A/B', revisions: ['REV.3  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'COOLSYS'], level: 3, parent: 'REACT',
   build(app) {
-    const W = 1440, H = 1030;
+    const W = 1440, H = 1000;
     const { outer, stage } = makeStage(W, H);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
     const gems: Gem[] = []; const add = adder(stage, gems);
-    svg.append(s('line', { x1: 720, y1: 20, x2: 720, y2: 630, class: 'zone-line' }), s('line', { x1: 20, y1: 640, x2: W - 20, y2: 640, class: 'zone-line' }));
-    ([1, 2] as const).forEach((n) => {
-      const ox = n === 1 ? 0 : 720;
-      const tic = n === 1 ? 'TIC-30120' : 'TIC-30160';
-      const k = n === 1 ? { fi: 'FI-30121', ts: 'TI-30121', tr: 'TI-30122', cws: 'TI-30124', cwr: 'TI-30125', pdi: 'PDI-30121', pump: 'P-3011', kill: 'XV-30110', ti: [130, 133, 123, 126], cool: 'E-3002' } : { fi: 'FI-30161', ts: 'TI-30161', tr: 'TI-30162', cws: 'TI-30164', cwr: 'TI-30165', pdi: 'PDI-30161', pump: 'P-3012', kill: 'XV-30150', ti: [170, 174, 163, 166], cool: 'E-3003' };
-      const cys = [190, 310];
-      svg.append(
-        lab(ox + 20, 28, `R-300${n} cooling system`, 'glabel b'),
-        // reactor met mantel
-        loopReactor(app, ox + 30, 120, 150, 230, `R-300${n}`, `REACT${n}`),
-        s('rect', { x: ox + 30, y: 175, width: 22, height: 120, class: 'jacket' }), s('rect', { x: ox + 158, y: 175, width: 22, height: 120, class: 'jacket' }),
-        lab(ox + 105, 112, 'double jacket', 'glabel dim', 'middle'),
-        // warme lus: reactor-uitlaat → hot header
-        pipe(`M ${ox + 180} 150 L ${ox + 270} 150 L ${ox + 270} ${cys[1] - 18}`), lab(ox + 190, 142, 'hot', 'glabel dim'),
-        // koude lus: cold header → strainers → pomp → mantel
-        pipe(`M ${ox + 250} ${cys[0] + 18} L ${ox + 250} 430 L ${ox + 105} 430 L ${ox + 105} 350`),
-        s('rect', { x: ox + 180, y: 414, width: 44, height: 32, class: 'vessel' }), lab(ox + 202, 466, 'strainers', 'glabel dim', 'middle'),
-        // CW headers
-        pipe(`M ${ox + 480} 70 L ${ox + 480} ${cys[1] - 18}`), pipe(`M ${ox + 520} ${cys[0] + 18} L ${ox + 520} ${cys[1] + 18} L ${ox + 520} 540`),
-        lab(ox + 440, 62, 'CWS', 'glabel b', 'middle'), lab(ox + 520, 560, 'CWR', 'glabel b', 'middle'),
-      );
-      cys.forEach((cy, i) => {
-        const sfx = i === 0 ? 'A' : 'B';
-        svg.append(
-          s('rect', { x: ox + 300, y: cy - 34, width: 90, height: 68, class: 'vessel' }),
-          ...[0, 1, 2, 3, 4, 5].map((j) => s('line', { x1: ox + 312 + j * 14, y1: cy - 30, x2: ox + 312 + j * 14, y2: cy + 30, class: 'plate' })),
-          lab(ox + 345, cy + 52, `${k.cool}${sfx}`, 'glabel b', 'middle'),
-          pipe(`M ${ox + 270} ${cy - 18} L ${ox + 300} ${cy - 18}`), pipe(`M ${ox + 300} ${cy + 18} L ${ox + 250} ${cy + 18}`),
-          pipe(`M ${ox + 480} ${cy - 18} L ${ox + 390} ${cy - 18}`), pipe(`M ${ox + 390} ${cy + 18} L ${ox + 520} ${cy + 18}`),
-        );
-        add(controlValveGem(app, tic, ox + 384, cy - 18 - 40, { label: `${n === 1 ? 'TCV-30120' : 'TCV-30160'}${sfx}`, pos: () => app.plant.pid(tic).out }));
-      });
-      add(motorGem(app, k.pump, ox + 70, 396));
-      add(pidGem(app, tic, ox + 560, 90));
-      add(aiGem(app, k.fi, ox + 560, 205)); add(aiGem(app, k.pdi, ox + 560, 255));
-      add(aiGem(app, k.cws, ox + 560, 315)); add(aiGem(app, k.cwr, ox + 560, 365));
-      add(aiGem(app, k.ts, ox + 560, 425)); add(aiGem(app, k.tr, ox + 560, 475));
-      k.ti.forEach((x, i) => add(aiGem(app, `TI-30${x}`, ox + 20 + i * 105, 560)));
-      add(valveGem(app, k.kill, ox + 24, 40, {}));
-      svg.append(lab(ox + 110, 78, 'KILL gas (CO)', 'glabel dim'));
-      svg.append(navLink(app, ox + 560, 560, `R-300${n} detail ►`, `REACT${n}`));
-      add(aiGem(app, n === 1 ? 'JI-30001' : 'JI-30002', ox + 560, 590));
-    });
-    // ---- gemeenschappelijk deel: surge tank V-3002 en circulatiepompen P-3004A/B (04.03 Reactor cooling system) ----
-    const vx = 430, vy = 720, vw = 120, vh = 170, L = vy + vh + 40, cx = vx + vw / 2;
-    const fill = s('rect', { x: vx + 3, y: vy + vh - 3, width: vw - 6, height: 0, class: 'tank-fill' });
+    // ---- V-3002 ----
+    const vx = 300, vy = 90, vw = 110, vh = 170, cx = vx + vw / 2;
+    const lvX = cx - 5, lvW = 10; // smalle niveau-indicator
+    const fill = s('rect', { x: lvX, y: vy + vh - 12, width: lvW, height: 0, class: 'tank-fill' });
     svg.append(
-      lab(20, 662, 'Reactor coolant system – common to R-3001 and R-3002', 'glabel b'),
-      s('rect', { x: vx, y: vy, width: vw, height: vh, rx: 40, class: 'vessel' }), fill,
-      lab(cx, vy + vh / 2 + 4, 'V-3002', 'glabel b', 'middle'), lab(cx, vy + vh / 2 + 20, '(surge)', 'glabel dim', 'middle'),
-      pipe(`M ${cx} 690 L ${cx} ${vy + 4}`), lab(cx - 12, 700, 'Nitrogen blanket 0.5 barg', 'glabel dim', 'end'),
-      s('polygon', { points: `${vx - 4},${vy + 12} ${vx - 30},${vy + 12} ${vx - 17},${vy + 32}`, class: 'pipe-arrow' }), lab(vx - 36, vy + 26, 'PSV-30223 0.7 barg', 'glabel dim', 'end'),
-      pipe(`M 20 ${vy + 90} L ${vx} ${vy + 90}`), lab(20, vy + 50, 'Polished water (make-up)', 'glabel dim'),
-      // uit tank → zuigheader → pompen P-3004A/B → persheader → mantels / koelers
-      pipe(`M ${cx} ${vy + vh} L ${cx} ${L} L 760 ${L} L 760 ${vy + 75}`), pipe(`M 760 ${L - 55} L 790 ${L - 55}`),
-      pipe(`M 760 ${vy + 75} L 790 ${vy + 75}`),
-      pipe(`M 850 ${vy + 75} L 880 ${vy + 75} L 880 ${L} L 1230 ${L}`), pipe(`M 850 ${L - 55} L 880 ${L - 55}`),
-      lab(cx + 10, L + 34, 'From R-3001 / R-3002 jackets (hot return header)', 'glabel dim'),
-      lab(900, L + 18, 'To jacket pumps P-3011 / P-3012 and plate coolers (above)', 'glabel dim'),
+      lab(20, 28, 'Reactor coolant system – R-3001 / R-3002 share one circulation pump (P-3004A/B) and one cooler set (E-3002A/B)', 'glabel b'),
+      s('rect', { x: vx, y: vy, width: vw, height: vh, rx: 40, class: 'vessel' }),
+      s('rect', { x: lvX - 1, y: vy + 12, width: lvW + 2, height: vh - 24, class: 'lvl-track' }), fill,
+      lab(cx, vy + vh + 18, 'V-3002 surge tank', 'glabel b', 'middle'),
+      pipe(`M ${cx} 44 L ${cx} ${vy + 3}`), lab(cx - 28, 62, 'N2  0.5 barg', 'glabel dim', 'end'),
+      s('polygon', { points: `${vx + vw + 4},${vy + 14} ${vx + vw + 30},${vy + 14} ${vx + vw + 17},${vy + 34}`, class: 'pipe-arrow' }), lab(vx + vw + 36, vy + 28, 'PSV-30221', 'glabel dim'),
+      pipe(`M 20 ${vy + 110} L ${vx} ${vy + 110}`), lab(20, vy + 30, 'Polished water (DMW make-up)', 'glabel dim'),
+      // tank → pomp-aanzuiging
+      pipe(`M ${cx} ${vy + vh} L ${cx} 720`),
     );
-    add(valveGem(app, 'XV-30220', 170, vy + 50, {})); add(controlValveGem(app, 'LIC-30221', 290, vy + 52, { label: 'LV-30220', pos: () => app.plant.pid('LIC-30221').out }));
-    add(aiGem(app, 'FI-30220', 150, vy + 120));
-    add(valveGem(app, 'XV-30221', cx - 16, 650, { vertical: true }));
-    add(pidGem(app, 'PIC-30222', vx + 190, vy - 30)); add(pidGem(app, 'LIC-30221', vx + 190, vy + 55));
-    add(aiGem(app, 'LI-30221', vx + 190, vy + 140)); add(aiGem(app, 'TI-30223', vx + 190, vy + 190));
-    add(motorGem(app, 'P-3004A', 790, vy + 48)); add(motorGem(app, 'P-3004B', 790, L - 82));
-    add(aiGem(app, 'PI-30224', 900, vy + 40));
+    add(valveGem(app, 'XV-30220', 30, vy + 68, {})); add(controlValveGem(app, 'LIC-30221', 150, vy + 72, { label: 'LV-30220', pos: () => app.plant.pid('LIC-30221').out }));
+    add(aiGem(app, 'FI-30220', 110, vy + 140));
+    add(controlValveGem(app, 'PIC-30222', cx - 20, 42, { label: 'PV-30220B', pos: () => app.plant.pid('PIC-30222').out }));
+    add(pidGem(app, 'PIC-30222', 20, 36)); add(pidGem(app, 'LIC-30221', 160, 36));
+    add(aiGem(app, 'LI-30221', 20, 320)); add(aiGem(app, 'TI-30223', 140, 320));
+    // ---- pompen P-3004A/B ----
+    svg.append(
+      pipe(`M ${cx} 540 L 380 540`), pipe(`M ${cx} 620 L 380 620`), pipe(`M 440 540 L 480 540 L 480 190`), pipe(`M 440 620 L 480 620 L 480 540`),
+      lab(cx - 6, 520, 'suction (strainer)', 'glabel dim', 'end'), lab(560, 680, 'P-3004A/B discharge', 'glabel dim'),
+    );
+    add(motorGem(app, 'P-3004A', 380, 506)); add(motorGem(app, 'P-3004B', 380, 586));
+    add(aiGem(app, 'PI-30224', 490, 635)); add(aiGem(app, 'PDI-30225', 190, 580));
+    // ---- plaatkoelers E-3002A/B (hot zijde) en constant koelwater ----
+    svg.append(
+      pipe('M 480 190 L 600 190'), pipe('M 480 290 L 600 290'), pipe('M 720 190 L 780 190 L 780 350'), pipe('M 720 290 L 780 290'),
+      ...[190, 290].flatMap((cy, i) => [
+        s('rect', { x: 600, y: cy - 40, width: 120, height: 80, class: 'vessel' }),
+        ...[0, 1, 2, 3, 4, 5, 6].map((j) => s('line', { x1: 616 + j * 16, y1: cy - 36, x2: 616 + j * 16, y2: cy + 36, class: 'plate' })),
+        lab(726, cy + 28, `E-3002${i === 0 ? 'A' : 'B'}`, 'glabel b'),
+      ]),
+      pipe('M 660 120 L 660 150'), pipe('M 660 230 L 660 250'), pipe('M 660 330 L 660 360'),
+      lab(600, 98, 'CWS – cooling tower (constant flow)', 'glabel b'), lab(668, 378, 'CWR', 'glabel b'),
+    );
+    add(aiGem(app, 'TI-30124', 830, 80)); add(aiGem(app, 'FI-30230', 830, 114));
+    add(aiGem(app, 'TI-30125', 725, 366));
+    add(aiGem(app, 'TI-30229', 490, 326)); add(aiGem(app, 'TI-30228', 790, 232));
+    // ---- per reactor: koude lijn (TZV), bypass (FZV), mix, reactor + mantel ----
+    const R = [
+      { n: 1, nm: 'R-3001', cold: 190, byp: 400, vx: 960, tap: 300, rxY: 110, tzv: 'TZV-30227', fzv: 'FZV-30224', tic: 'TIC-30227', fic: 'FIC-30224', mas: 'TIC-30120', fi: 'FI-30224', ts: 'TI-30121', tr: 'TI-30122', kill: 'XV-30110', ox: 0, ti: [130, 133, 123, 126], px: 1240, py: 80 },
+      { n: 2, nm: 'R-3002', cold: 350, byp: 470, vx: 1000, tap: 560, rxY: 430, tzv: 'TZV-30267', fzv: 'FZV-30264', tic: 'TIC-30267', fic: 'FIC-30264', mas: 'TIC-30160', fi: 'FI-30264', ts: 'TI-30161', tr: 'TI-30162', kill: 'XV-30150', ox: 0, ti: [170, 174, 163, 166], px: 1240, py: 440 },
+    ];
+    for (const r of R) {
+      const rx = 1060, ry = r.rxY, rw = 130, rh = 230;
+      const supplyY = r.tap, retY = ry + 40;
+      svg.append(
+        // koude lijn en bypass naar het mengpunt
+        pipe(r.n === 1 ? `M 780 ${r.cold} L ${r.vx} ${r.cold} L ${r.vx} ${r.byp}` : `M 780 350 L ${r.vx} 350 L ${r.vx} ${r.tap}`),
+        pipe(`M 480 ${r.byp} L ${r.vx} ${r.byp}`),
+        pipe(`M ${r.vx} ${supplyY} L ${rx} ${supplyY}`),
+        // reactor met dubbele mantel
+        loopReactor(app, rx, ry, rw, rh, r.nm, `REACT${r.n}`),
+        s('rect', { x: rx, y: ry + 55, width: 20, height: 130, class: 'jacket' }), s('rect', { x: rx + rw - 20, y: ry + 55, width: 20, height: 130, class: 'jacket' }),
+        // hot return: bovenaan de mantel naar de hot header (terug naar V-3002 / pomp)
+        pipe(`M ${rx + rw} ${retY} L 1215 ${retY} L 1215 720`),
+        lab(rx + rw + 6, retY - 6, 'hot', 'glabel dim'),
+        lab(rx - 6, r.tap - 8, 'supply', 'glabel dim', 'end'),
+      );
+      add(controlValveGem(app, r.tic, r.n === 1 ? 860 : 850, r.cold - 40, { label: r.tzv, pos: () => app.plant.pid(r.tic).out }));
+      add(controlValveGem(app, r.fic, 560, r.byp - 40, { label: r.fzv, pos: () => Math.max(0, app.plant.pid(r.fic).out - app.plant.pid(r.tic).out) }));
+      add(valveGem(app, r.kill, rx + 4, ry - 56, {}));
+      svg.append(
+        // CO-kill-gasaansluiting: header (OSBL) → XV → bovenkant reactor
+        pipe(`M 1000 ${ry - 46} L ${rx + 4} ${ry - 46}`), pipe(`M ${rx + 48} ${ry - 46} L ${rx + rw / 2} ${ry - 46} L ${rx + rw / 2} ${ry + 6}`),
+        lab(962, ry - 50, 'CO kill gas ◄', 'glabel dim'),
+        navLink(app, rx, ry + rh + 18, `${r.nm} detail ►`, `REACT${r.n}`));
+      add(pidGem(app, r.mas, r.px, r.py)); add(pidGem(app, r.tic, r.px, r.py + 105)); add(pidGem(app, r.fic, r.px, r.py + 210));
+    }
+    // ---- hot header terug naar V-3002 / pomp ----
+    svg.append(pipe(`M 1215 720 L ${cx} 720`), lab(560, 712, 'Hot coolant return (R-3001 + R-3002 jackets) → V-3002 / P-3004A/B', 'glabel dim'));
+    // temperaturen per reactor onder de hot header
+    R.forEach((r, i) => {
+      const x0 = 420 + i * 440;
+      svg.append(lab(x0, 752, `${r.nm} jacket`, 'glabel b'));
+      add(aiGem(app, r.fi, x0, 762)); add(aiGem(app, r.ts, x0 + 110, 762)); add(aiGem(app, r.tr, x0 + 220, 762));
+    });
+    // ---- E-3003 opstartverwarmer (LS-stoom) ----
+    svg.append(
+      pipe('M 480 590 L 560 590'), s('rect', { x: 560, y: 570, width: 150, height: 40, rx: 18, class: 'vessel' }), pipe('M 710 590 L 760 590'),
+      lab(635, 632, 'E-3003 start-up heater', 'glabel b', 'middle'), lab(765, 595, '→ supply of both jackets (start-up only)', 'glabel dim'),
+      pipe('M 635 520 L 635 570'), lab(660, 548, 'LS steam (I-3006-O closes on high temp)', 'glabel dim'),
+    );
+    add(valveGem(app, 'XV-30221', 615, 524, { vertical: true }));
     stage.prepend(svg);
-    // trend onderaan (beide reactoren)
-    const paths = ['TI-30130', 'TI-30170', 'LI-30221'].flatMap((m) => penPaths(app, m));
+    // ---- trend ----
+    const paths = ['TI-30130', 'TI-30170', 'TI-30121', 'TI-30161', 'LI-30221'].flatMap((m) => penPaths(app, m));
     const chart = new TrendChart(app, paths, { axes: true, height: 150, span: 900 });
-    const tr = h('div', { class: 'rx-trend' }, h('div', { class: 'trend-title' }, 'Reactor temperatures, cooling water flows and surge tank level'), chart.el);
-    tr.style.cssText = 'position:absolute;left:1000px;top:660px;width:420px;';
+    const tr = h('div', { class: 'rx-trend' }, h('div', { class: 'trend-title' }, 'Reactor temperatures, jacket supply temperatures and surge tank level'), chart.el);
+    tr.style.cssText = 'position:absolute;left:20px;top:820px;width:1400px;';
     stage.append(tr);
-    return { el: outer, gems, update: () => { chart.draw(); const lv = Math.max(0, Math.min(100, app.cat.cool.process.level)); const hh = ((vh - 6) * lv) / 100; fill.setAttribute('height', String(hh)); fill.setAttribute('y', String(vy + vh - 3 - hh)); }, dispose: () => chart.dispose() };
+    return {
+      el: outer, gems,
+      update: () => {
+        chart.draw();
+        const lv = Math.max(0, Math.min(100, app.cat.cool.process.level)); const hh = ((vh - 24) * lv) / 100;
+        fill.setAttribute('height', String(hh)); fill.setAttribute('y', String(vy + vh - 12 - hh));
+      },
+      dispose: () => chart.dispose(),
+    };
   },
 };
 
@@ -288,8 +323,11 @@ const detail = (n: 1 | 2): DisplayDef => {
       add(valveGem(app, n === 1 ? 'UZV-30131' : 'UZV-30171', 850, 640, { vertical: true }));
       svg.append(pipe('M 685 640 L 876 640'), lab(920, 670, 'Rx drain', 'glabel dim'));
       t.ti.forEach((tag, i) => add(aiGem(app, tag, 880, 260 + i * 46)));
-      add(controlValveGem(app, t.tic, 1050, 330, { label: n === 1 ? 'TCV-30120' : 'TCV-30160', pos: () => app.plant.pid(t.tic).out }));
+      svg.append(lab(1050, 322, `${t.tic} is master of the jacket supply TIC (cascade, see Reactor cooling)`, 'glabel dim'));
+      svg.append(pipe('M 685 60 L 685 118'), pipe('M 685 162 L 685 200'), lab(700, 78, 'CO kill gas ◄ header (emergency kill)', 'glabel dim'));
+      add(valveGem(app, n === 1 ? 'XV-30110' : 'XV-30150', 663, 118, { vertical: true }));
       add(pidGem(app, t.tic, 1050, 410)); add(pidGem(app, t.pic, 1050, 490));
+      add(pidGem(app, n === 1 ? 'DIC-30131' : 'DIC-30161', 1050, 570));
       add(aiGem(app, n === 1 ? 'DI-30131' : 'DI-30161', 880, 410)); add(aiGem(app, n === 1 ? 'PI-30341' : 'PI-30342', 880, 456)); add(aiGem(app, n === 1 ? 'FI-30341' : 'FI-30342', 880, 502));
       add(aiGem(app, t.prod, 1250, 200));
       svg.append(lab(1250, 262, 'Product properties', 'glabel b'), navLink(app, 880, 580, 'Reactor cooling system ►', 'COOL'));

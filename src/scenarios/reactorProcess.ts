@@ -1,37 +1,33 @@
 /**
- * Thermisch model van één loopreactor met gesloten koelcircuit (voor het scenario "High reactor temperature").
+ * Thermisch model van één loopreactor (voor het scenario "High reactor temperature").
  *
- *   reactie (3558 kJ/kg PE)  →  reactorslurry (T)  →  mantel (UA_j)  →  koelwaterlus (T_loop)  →  plaatkoelers (UA_pc)  →  koelwater CWS
+ *   reactie (3558 kJ/kg PE)  →  reactorslurry (T)  →  dubbele mantel (UA_j, ε-NTU)  →  koelmiddel (gedemineraliseerd water)
  *
- * - Productie Rp komt uit de Ziegler-Natta kinetiek (src/model/zieglerModel.ts = repo av4181/Ziegler) in een CSTR (zieglerReactor.ts):
- *   ethyleen-/waterstofconcentratie, actieve plaatsen en levende ketens zijn toestanden; T, C2-flow, H2-flow en katalysatorvoeding sturen aan.
- * - Koelwater naar de plaatkoelers = Fmax × klepstand × (1 − restrictie) × (1 − strainerverstopping).
- * - Plaatkoelers: ε-NTU, UA daalt met fouling.
+ * Het koelcircuit zelf (pomp P-3004A/B, plaatkoelers E-3002A/B, bypass, regelaars) zit in coolingLoop.ts; de reactor krijgt daar
+ * de aanvoertemperatuur Ts en het mantelflow F van en geeft de afgevoerde warmte terug.
+ * - Productie Rp komt uit de Ziegler-Natta kinetiek (src/model/zieglerModel.ts = repo av4181/Ziegler) in een CSTR (zieglerReactor.ts).
  * - KILL (CO-gas) vernietigt de katalysatoractiviteit (latched tot instructeur reset).
- *
- * Parameters worden uit de nominale toestand afgeleid, zodat het model stationair start in T0.
- * Bron van de ontwerpwaarden: Wuhan-presentatie "High reactor temperature" + Aspen-ontwerpdocumenten (Ziegler-model in repo av4181/Ziegler
- * kan later de vaste Arrhenius-factor vervangen door de volledige kinetiek).
  */
 import { ZieglerCSTR } from '../model/zieglerReactor';
 
 export interface RxCfg {
+  dens0?: number; // nominale slurrydichtheid kg/m³
   flag?: 1 | 2; // reactorFlag Ziegler-model
   h20?: number; // nominale waterstofflow kg/h
   m2In?: number; // hexeen in voeding mol/L
   T0: number; // nominale reactortemperatuur °C
   c20: number; // nominale ethyleenflow kg/h
   feed0: number; // nominale totale voeding kg/h
-  v0: number; // nominale klepstand koelwater (0..1)
-  tcws?: number; // koelwater aanvoertemperatuur °C
+  ts0?: number; // nominale koelmiddel-aanvoertemperatuur naar de mantel °C
   tFeed?: number; // voedingstemperatuur °C
-  f0?: number; // koelwaterflow bij v0 (m³/h)
+  fj0?: number; // nominale mantelflow (m³/h)
 }
 export interface RxIn {
   c2: number; // ethyleenflow kg/h
   feed: number; // totale voedingsflow kg/h
-  valve: number; // koelwaterklep 0..1 (TIC-uitgang)
-  pumpOn: boolean; // circulatiepomp reactor
+  ts: number; // koelmiddel-aanvoertemperatuur naar de mantel °C
+  circ?: boolean; // reactor-circulatiepomp P-300x draait (default true)
+  fj: number; // koelmiddelflow door de mantel m³/h (0 = pomp uit)
   kill: boolean; // KILL-klep open
   h2?: number; // waterstofflow kg/h (hi + lo range)
 }
@@ -40,37 +36,39 @@ export const DH_RXN = 3558; // kJ/kg PE (Wuhan-presentatie)
 const CP_SLURRY = 2.4; // kJ/kg/K
 const CP_FEED = 2.2;
 const CP_W = 4.18;
+/** kW/K per m³/h water */
+export const CPV = (1000 * CP_W) / 3600;
 
+const RHO_PE = 950; // kg/m³ polymeer
 export class ReactorProcess {
   T: number;
-  Tloop: number;
   rp: number; // t/h
   act = 1; // actieve katalysator (0..1)
   killed = false;
   // instructeur
-  restrict = 0; // 0..1 – klep naar plaatkoelers (scenario WMr_restrict_valves_to_plate_coolers)
-  strainer = 0; // 0..1 – verstopte strainers koelwater
-  foul = 0; // 0..1 – plaatkoelers
   catMult = 1; // katalysatoractiviteit
   autoKill = false; // auto-kill bij TI > killTemp
   killTemp = 95;
   // afgeleiden
-  flowCw = 0; // m³/h
   qRxn = 0;
-  qJacket = 0;
+  qJacket = 0; // kW naar het koelmiddel
+  Ts = 0; // °C aanvoer mantel (laatste waarde)
+  Tr = 0; // °C retour mantel
+  fj = 0;
   readonly cfg: Required<RxCfg>;
   private rp0: number;
   readonly zn: ZieglerCSTR;
   private tau0: number;
   private mass: number;
-  private cLoop: number;
+  /** vaste-stofgehalte (massafractie PE in de slurry) en slurrydichtheid — voor 'solids in control' */
+  w = 0.4;
+  dens = 560;
+  private rhoL = 433;
+  private slurryM = 56000;
   private uaJ: number;
-  private uaPc: number;
-  private fMax: number;
-  private mJ: number;
 
   constructor(c: RxCfg) {
-    this.cfg = { tcws: 30, tFeed: 55, f0: 420, flag: 1, h20: 13, m2In: 0.3, ...c };
+    this.cfg = { dens0: 560, ts0: c.T0 - 28, tFeed: 55, fj0: 1400, flag: 1, h20: 13, m2In: 0.3, ...c };
     const k = this.cfg;
     this.rp0 = (0.855 * k.c20) / 1000;
     this.rp = this.rp0;
@@ -81,23 +79,20 @@ export class ReactorProcess {
     const qRx0 = (this.rp0 * 1000 * DH_RXN) / 3600;
     const qFeed0 = (k.feed0 / 3600) * CP_FEED * (k.T0 - k.tFeed);
     const qJ0 = qRx0 - qFeed0;
-    this.uaJ = qJ0 / 25;
-    this.Tloop = k.T0 - 25;
+    const fc = k.fj0 * CPV;
+    const eps0 = qJ0 / (fc * (k.T0 - k.ts0));
+    this.uaJ = -Math.log(1 - Math.min(0.95, eps0)) * fc;
     this.T = k.T0;
+    this.w = Math.min(0.7, (this.rp * 1000) / k.feed0);
+    this.dens = k.dens0 ?? 560;
+    this.rhoL = (1 - this.w) / (1 / this.dens - this.w / RHO_PE);
     this.mass = 110000; // slurry 56 t + staal (≈ 250 t × 0,5/2,4) in slurry-equivalenten
-    this.cLoop = 30000 * CP_W;
-    this.mJ = (1500 * 1000) / 3600 * CP_W;
-    const mc0 = (k.f0 * 1000) / 3600 * CP_W;
-    const eps0 = qJ0 / (mc0 * (this.Tloop - k.tcws));
-    this.uaPc = -Math.log(1 - Math.min(0.95, eps0)) * mc0;
-    this.fMax = k.f0 / k.v0;
-    this.flowCw = k.f0;
     this.qRxn = qRx0;
     this.qJacket = qJ0;
+    this.Ts = k.ts0;
+    this.fj = k.fj0;
+    this.Tr = k.ts0 + qJ0 / fc;
   }
-
-  get supplyT(): number { return this.Tloop - this.qJacket / (2 * this.mJ); }
-  get returnT(): number { return this.Tloop + this.qJacket / (2 * this.mJ); }
 
   /** Herstart na KILL (instructeur) */
   reset(): void { this.killed = false; this.act = 1; }
@@ -114,21 +109,23 @@ export class ReactorProcess {
     this.zn.advance(dt, { T: this.T + 273.15, m1In: Math.max(0, u.c2) / 28.054 / q, m2In: k.m2In, h2In: Math.max(0, u.h2 ?? k.h20) / 2.016 / q, tauH: 100 / q, sIn: this.act, kill: this.killed ? 1 : 0 });
     this.rp += (this.zn.rpTph - this.rp) * (1 - Math.exp(-dt / 10));
     this.qRxn = (this.rp * 1000 * DH_RXN) / 3600;
-    // ---- koelwater / plaatkoelers ----
-    const flowFac = (1 - this.restrict) * (1 - 0.7 * this.strainer);
-    this.flowCw += (this.fMax * Math.max(0, Math.min(1, u.valve)) * flowFac - this.flowCw) * (1 - Math.exp(-dt / 5));
-    const mc = Math.max(1e-3, (this.flowCw * 1000) / 3600 * CP_W);
-    const eps = 1 - Math.exp(-(this.uaPc * (1 - 0.5 * this.foul)) / mc);
-    const qPc = eps * mc * (this.Tloop - k.tcws);
-    // ---- warmtebalans ----
-    const uaJ = this.uaJ * (u.pumpOn ? 1 : 0.25);
-    this.qJacket = uaJ * (this.T - this.Tloop);
+    // ---- vaste stoffen: productie erin, slurry-afvoer (= voeding) eruit; dichtheid uit w ----
+    const prodKgS = (this.rp * 1000) / 3600, feedKgS = Math.max(1, u.feed) / 3600;
+    const S = this.w * this.slurryM + (prodKgS - this.w * feedKgS) * dt;
+    this.w = Math.max(0, Math.min(0.7, S / this.slurryM));
+    this.dens = 1 / ((1 - this.w) / this.rhoL + this.w / RHO_PE);
+    // ---- mantel: ε-NTU tegen het koelmiddel (bij stilstaande pomp resteert natuurlijke convectie) ----
+    this.Ts = u.ts;
+    this.fj = u.fj;
+    const fc = Math.max(u.fj, 25) * CPV;
+    const eps = 1 - Math.exp(-(this.uaJ * (u.circ === false ? 0.25 : 1)) / fc);
     const qFeed = (u.feed / 3600) * CP_FEED * (this.T - k.tFeed);
     const n = Math.max(1, Math.ceil(dt / 2));
     for (let i = 0; i < n; i++) {
       const h = dt / n;
+      this.qJacket = eps * fc * (this.T - u.ts);
       this.T += ((this.qRxn - qFeed - this.qJacket) / (this.mass * CP_SLURRY)) * h;
-      this.Tloop += ((this.qJacket - qPc) / this.cLoop) * h;
     }
+    this.Tr = u.ts + this.qJacket / fc;
   }
 }

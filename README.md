@@ -95,3 +95,16 @@ Motor Control, Regulatory Control, Trending, Cascade, Unit Alarms, Equipment Mod
 - Scherm RX COOLING toont het gemeenschappelijke deel (V-3002, P-3004A/B) onder de twee reactorkoelkringen; instructeurspaneel heeft lek / verlies gepolijst water / N2-verlies / LV-30220 vast / pomptrips.
 - Scenario's: S1 surge tank hoog niveau, S2 verlies koelwater, S3 hoge reactortemperatuur.
 - Navigatiefix: het ▾-menu onder de display-set-tabs (o.a. REACTORS → RX COOLING) sloot op mousedown vóór de click; menu sluit nu pas bij een klik buiten het menu.
+
+## v0.9 (v12)
+- Koelsysteem herwerkt volgens de P&ID (OG63) en de Innovene S "Reactor cooling system"-presentatie: **één** circulatiepomp P-3004A/B (één stand-by) voor beide reactoren; de aparte jacketpompen P-3011/P-3012 en de koelwaterkleppen op de secundaire zijde zijn weg.
+- Enkel de koelmiddelzijde wordt geregeld: TIC reactor → TIC-30227/30267 (aanvoertemperatuur mantel) → TZV (kant van koeler E-3002A/B) en FIC-30224/30264 (totale flow) → FZV (bypass). Koelwater naar E-3002 = constante stroom van de koeltoren.
+- E-3003 opstartverwarmer (LS-stoom XV-30221, I-3006-O), PDI-30225 pompzuigzeef.
+- Smalle niveau-indicatoren in V-3002 en de co-catalyst voedingsvaten V-3015/V-3016.
+- S3 (hoge reactortemperatuur) gebruikt restrictie TZV + vervuiling E-3002 + warmer koelwater.
+
+## v0.10 (v13)
+- S3 (hoge reactortemperatuur) milder gemaakt (TZV 70 %, vervuiling 50 %, CW +4 °C): ethyleen terugnemen (±25 %) brengt de temperatuur terug; zonder ingreep piek ≈ 104 °C. De reactor reageert traag (thermische massa).
+- Kill gas (CO): header → XV-30110/XV-30150 → bovenkant reactor op COOL, REACT en R-3001/R-3002.
+- Solids in control: dynamische vaste-stofbalans, DI-30131/30161 berekend; DIC-30131/30161 is master van de LSR-flow (FIC-30103/30143, CAS).
+- Nog te doen uit de nieuwe documenten: H2/C2-ratioregeling met split-range (FIC-30104/30108), catalyst feed control, N2-spoelverbindingen, R2-outlets A/B, hot return.

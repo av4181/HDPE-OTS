@@ -49,7 +49,7 @@ describe('S3 – hoge reactortemperatuur', () => {
     const e = new ScenarioEngine(def('S3-HIGH-T'));
     const t0 = e.t.rx[0].T;
     run(e, 1500);
-    expect(e.t.rx[0].T).toBeGreaterThan(t0 + 3);
+    expect(Math.max(e.t.rx[0].T, e.t.rx[1].T)).toBeGreaterThan(t0 + 3);
     expect(e.percent).toBeLessThan(50);
   });
   it('goede operator: ethyleen terugnemen houdt temperatuur onder controle', () => {
