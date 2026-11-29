@@ -24,7 +24,7 @@ export interface ExpectedAction {
   from: number;
   until: number;
   points: number;
-  check: (t: World) => boolean;
+  check: (t: World, e?: ScenarioEngine) => boolean;
   /** toelichting in de nabespreking */
   why: string;
 }
@@ -36,10 +36,47 @@ export interface Penalty {
   check: (t: World) => boolean;
 }
 
+/** stap in een opstartgids: wat, waarom, waar kijken en hoe de simulator controleert dat het gedaan is */
+export interface GuideStep {
+  id: string;
+  phase: string;
+  title: string;
+  /** wat moet de operator doen */
+  doit: string;
+  /** waarom: de procesreden achter de stap */
+  why: string;
+  /** tags om te bewaken (live waarde in het uitlegpaneel) */
+  watch?: string[];
+  /** display waar deze stap uitgevoerd wordt */
+  screen?: string;
+  /** veiligheid / valkuil */
+  caution?: string;
+  /** bron in de INEOS-documenten */
+  ref?: string;
+  /** geen modelcontrole mogelijk: de operator bevestigt zelf */
+  confirm?: boolean;
+  check?: (t: World, e: ScenarioEngine) => boolean;
+  points?: number;
+}
+export interface GuidePhase { id: string; title: string; why: string }
+export interface GuideDef {
+  intro: string;
+  phases: GuidePhase[];
+  /** opstartblad: streefwaarden voor deze opstart */
+  sheet: { label: string; value: string }[];
+  steps: GuideStep[];
+  /** kernwaarden die altijd rechts getoond worden */
+  keyTags: string[];
+}
+
 export interface ScenarioDef {
   id: string;
   title: string;
-  level: 'basis' | 'gevorderd';
+  level: 'basis' | 'gevorderd' | 'opstart';
+  /** beginstand van de installatie (opstartscenario's) */
+  setup?: (t: World) => void;
+  /** opstartgids met uitleg links en rechts van het scherm; acties moeten dan in volgorde */
+  guide?: GuideDef;
   /** briefing voor de trainee (geen oplossing verklappen) */
   briefing: string;
   /** instructeursnotitie: wat gebeurt er en wat is het doel */
@@ -65,12 +102,15 @@ export class ScenarioEngine {
   readonly results: ActionResult[];
   readonly penaltyHits = new Map<string, number>();
   readonly log: { time: number; text: string }[] = [];
+  /** door de operator bevestigde (niet-meetbare) stappen */
+  readonly confirmed = new Set<string>();
   private fired = new Set<number>();
   private ramping = new Map<number, number>();
   private acc = 0;
 
   constructor(readonly def: ScenarioDef, t?: World) {
     this.t = t ?? buildCatalyst();
+    def.setup?.(this.t);
     this.results = def.actions.map((a) => ({ id: a.id, doneAt: null, earned: 0, late: false }));
     this.t.plant.onPost((dt: number) => this.update(dt));
     this.logLine('Scenario gestart');
@@ -117,7 +157,8 @@ export class ScenarioEngine {
     this.def.actions.forEach((a, i) => {
       const r = this.results[i];
       if (r.doneAt !== null || this.elapsed < a.from) return;
-      if (a.check(this.t)) {
+      if (this.def.guide && i > 0 && this.results[i - 1].doneAt === null) return; // opstartgids: strikt in volgorde
+      if (a.check(this.t, this)) {
         r.doneAt = this.elapsed;
         r.late = this.elapsed > a.until;
         r.earned = r.late ? Math.round(a.points / 2) : a.points;
@@ -136,6 +177,13 @@ export class ScenarioEngine {
       this.logLine(`Einde: score ${this.percent}%`);
     }
   }
+
+  /** index van de eerstvolgende niet-voltooide stap (opstartgids) */
+  get current(): number {
+    const i = this.results.findIndex((r) => r.doneAt === null);
+    return i < 0 ? this.results.length : i;
+  }
+  confirm(id: string): void { this.confirmed.add(id); }
 
   /** nabespreking: per actie wat er gebeurde en waarom het ertoe doet */
   debrief(): string[] {

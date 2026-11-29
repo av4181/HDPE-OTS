@@ -3,7 +3,7 @@ import type { App } from './app';
 import { clear, fmt, h } from './dom';
 import type { View } from './wm';
 
-const COLORS = ['#1565c0', '#2e7d32', '#c62828', '#ef6c00', '#6a1b9a', '#00838f'];
+export const COLORS = ['#1565c0', '#2e7d32', '#c62828', '#ef6c00', '#6a1b9a', '#00838f', '#8d6e63', '#455a64'];
 
 export function penPaths(app: App, moduleTag: string): string[] {
   const out: string[] = [];
@@ -19,13 +19,17 @@ export class TrendChart {
   private ro: ResizeObserver;
   span: number;
   private axes: boolean;
+  scales: Record<string, [number, number]>;
+  dashed: Set<string>;
 
   constructor(
     private app: App,
     public paths: string[],
-    opts: { axes?: boolean; height?: number; span?: number } = {},
+    opts: { axes?: boolean; height?: number; span?: number; scales?: Record<string, [number, number]>; dashed?: Set<string> } = {},
   ) {
     this.axes = opts.axes ?? true;
+    this.scales = opts.scales ?? {};
+    this.dashed = opts.dashed ?? new Set();
     this.span = opts.span ?? 300;
     this.canvas = h('canvas', { class: 'trend-canvas', style: `height:${opts.height ?? 180}px` });
     this.el = h('div', { class: 'trend-box' }, this.canvas);
@@ -76,9 +80,11 @@ export class TrendChart {
       const meta = hist.params.get(path);
       const series = hist.series.get(path);
       if (!meta || !series) return;
-      const spanVal = meta.hi - meta.lo || 1;
+      const [sLo, sHi] = this.scales[path] ?? [meta.lo, meta.hi];
+      const spanVal = sHi - sLo || 1;
       ctx.strokeStyle = COLORS[idx % COLORS.length];
       ctx.lineWidth = 1.6;
+      ctx.setLineDash(this.dashed.has(path) ? [5, 4] : []);
       ctx.beginPath();
       let started = false;
       for (let i = i0; i < i1; i++) {
@@ -88,7 +94,7 @@ export class TrendChart {
           continue;
         }
         const x = padL + ((hist.times[i] - t0) / (this.span * 1000)) * pw;
-        const norm = Math.max(0, Math.min(1, (v - meta.lo) / spanVal));
+        const norm = Math.max(0, Math.min(1, (v - sLo) / spanVal));
         const y = padT + ph * (1 - norm);
         if (!started) {
           ctx.moveTo(x, y);
@@ -98,6 +104,7 @@ export class TrendChart {
         }
       }
       ctx.stroke();
+      ctx.setLineDash([]);
     });
 
     if (this.axes) {

@@ -11,8 +11,10 @@ import { ICONS } from './icons';
 import type { Gem } from './gems';
 import { Horn } from './horn';
 import { buildScenarioPanel } from './scenarioPanel';
+import { buildGuide } from './guidePanel';
 import { SCENARIOS } from '../scenarios/library';
 import { buildPhv } from './trend';
+import { buildTrendGroups } from './trendGroups';
 import { WindowManager } from './wm';
 
 export type Role = 'OPERATOR' | 'SUPERVISOR' | 'INSTRUCTOR';
@@ -25,6 +27,7 @@ export class App {
   speed = 1;
   paused = false;
   scenario: ScenarioEngine | null = null;
+  private guide: { left: HTMLElement; right: HTMLElement; refresh(): void } | null = null;
   readonly flags = new Set<string>();
   readonly directAccess = { help: false, faceplate: true, primary: true };
 
@@ -119,6 +122,7 @@ export class App {
     this.flags.clear();
     this.scenario = new ScenarioEngine(def);
     this.cat = this.scenario.t;
+    if (def.speedHint && def.guide) this.speed = 10;
     this.plant.user = this.role;
     this.renderShell();
     this.refresh();
@@ -162,7 +166,7 @@ export class App {
     const speedSel = h(
       'select',
       { class: 'ots-sel', title: 'Simulation speed', onchange: () => { this.speed = Number(speedSel.value); } },
-      ...[1, 2, 5, 10].map((x) => h('option', { value: String(x), selected: this.speed === x }, `${x}x`)),
+      ...[1, 2, 5, 10, 20, 50].map((x) => h('option', { value: String(x), selected: this.speed === x }, `${x}x`)),
     );
     const pauseBtn = h('button', {
       class: 'ots-btn',
@@ -200,8 +204,8 @@ export class App {
       tb('alarmlist', 'Alarm List', () => this.openAlarmList()),
       tb('unit', 'Unit alarms', () => this.openUnit(this.plant.units[0].tag)),
       tb('filter', 'Area alarm filtering', () => this.openAreaFilter()),
-      tb('phv', 'Process History View – Chart', () => this.openPhv()),
-      tb('events', 'Process History View – Events', () => this.openPhv()),
+      tb('phv', 'Trendgroepen per gebied (reactor, voedingen, koeling, IT-drum, hydrocyclones…)', () => this.openTrendGroups()),
+      tb('events', 'Process History View – losse tags', () => this.openPhv()),
       tb('watch', 'Watch Area', () => this.watchBox.classList.toggle('hidden')),
       tb('help', 'Operator help', () => toast('Click a module for its faceplate, right-click for more. Hover the alarm banner for alarm details.')),
       h('span', { class: 'lv-spacer' }),
@@ -241,7 +245,8 @@ export class App {
     this.renderWatchArea();
     this.instructorDrawer = this.buildInstructorDrawer();
     this.graphicHost = h('div', { class: 'graphic-host' });
-    this.workspaceEl = h('main', { class: 'workspace' }, this.graphicHost, this.watchBox, this.instructorDrawer, this.wm.el);
+    this.guide = this.scenario?.def.guide ? buildGuide(this) : null;
+    this.workspaceEl = h('main', { class: 'workspace' + (this.guide ? ' guided' : '') }, this.graphicHost, this.guide?.left, this.guide?.right, this.watchBox, this.instructorDrawer, this.wm.el);
 
     this.banner = new AlarmBanner(this);
     this.root.append(otsBar, toolbar, navbar, this.workspaceEl, this.banner.el);
@@ -470,6 +475,10 @@ export class App {
     this.wm.open({ key: 'diagnostics', title: 'DeltaV Diagnostics', view: buildDiagnostics(this), w: 660 });
   }
 
+  openTrendGroups(id = 'R1'): void {
+    this.wm.open({ key: 'trendgroups', title: 'Trendgroepen', view: buildTrendGroups(this, id), w: 820 });
+  }
+
   openPhv(opts: { module?: string } = {}): void {
     this.wm.open({ key: `phv:${opts.module ?? 'all'}`, title: `Process History View${opts.module ? ` – ${opts.module}` : ''}`, view: buildPhv(this, opts.module), w: 780 });
   }
@@ -507,7 +516,7 @@ export class App {
       last = now;
       if (!this.paused) {
         const dt = realDt * this.speed;
-        const steps = Math.max(1, Math.ceil(dt / 0.1));
+        const steps = Math.max(1, Math.ceil(dt / (this.speed > 10 ? 0.5 : 0.1)));
         for (let i = 0; i < steps; i++) this.cat.plant.tick(dt / steps);
       }
       this.refresh();
@@ -515,6 +524,7 @@ export class App {
   }
 
   refresh(): void {
+    this.guide?.refresh();
     this.clockEl.textContent = fmtTime(this.plant.clock.now());
     this.dtEl.textContent = new Date(this.plant.clock.now()).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     this.userEl.textContent = `OPS\\${this.role}`;

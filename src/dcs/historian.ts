@@ -1,5 +1,5 @@
 /**
- * Eenvoudige historian: elke gesimuleerde seconde wordt van alle geregistreerde
+ * Eenvoudige historian: elke 2 gesimuleerde seconden wordt van alle geregistreerde
  * parameters één sample bewaard (module 11: Process History View).
  */
 export interface HistParam {
@@ -16,7 +16,7 @@ export class Historian {
   readonly params = new Map<string, HistParam>();
   times: number[] = [];
   readonly series = new Map<string, number[]>();
-  private readonly max = 6 * 3600; // 6 uur bij 1 s
+  private readonly max = 12 * 1800; // 12 uur bij 2 s (een volledige opstart blijft zichtbaar)
 
   register(p: HistParam): void {
     this.params.set(p.path, p);
@@ -27,9 +27,9 @@ export class Historian {
   sample(t: number): void {
     this.times.push(t);
     for (const [path, p] of this.params) this.series.get(path)!.push(p.get());
-    if (this.times.length > this.max + 600) {
-      this.times.splice(0, 600);
-      for (const s of this.series.values()) s.splice(0, 600);
+    if (this.times.length > this.max + 300) {
+      this.times.splice(0, 300);
+      for (const s of this.series.values()) s.splice(0, 300);
     }
   }
 

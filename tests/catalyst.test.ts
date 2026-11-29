@@ -100,11 +100,12 @@ describe('SEQ-3050 – HOLD / STOP / ABORT / lock / wet / Al_Pvent', () => {
   it('CAT_SEL blijft vergrendeld tot STOP (ook in de wachtstap tussen cycli)', () => {
     const c = buildCatalyst(); c.dc['HS-30129'].casCommand(1); run(c, 5);
     c.startSeq('SEQ-3050B (Zg)'); run(c, 120);
-    expect(c.dc['HS-30129'].blocking.length).toBeGreaterThan(0);
+    const locked = () => c.dc['HS-30129'].lockText?.() != null;
+    expect(locked()).toBe(true);
     c.stopSeq(); // maakt de cyclus af
-    expect(c.dc['HS-30129'].blocking.length).toBeGreaterThan(0);
-    for (let i = 0; i < 6000 && c.dc['HS-30129'].blocking.length > 0; i++) c.plant.tick(0.5);
-    expect(c.dc['HS-30129'].blocking.length).toBe(0);
+    expect(locked()).toBe(true);
+    for (let i = 0; i < 6000 && locked(); i++) c.plant.tick(0.5);
+    expect(locked()).toBe(false);
     expect(c.repeat.on).toBe(false);
   });
   it('ABORT gaat direct naar Idle', () => {

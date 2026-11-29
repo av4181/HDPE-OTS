@@ -116,8 +116,8 @@ export class Plant {
     this.alarms.housekeeping();
     this.clock.advance(dt);
     this.histAcc += dt;
-    while (this.histAcc >= 1) {
-      this.histAcc -= 1;
+    while (this.histAcc >= 2) {
+      this.histAcc -= 2;
       this.historian.sample(this.clock.now());
     }
   }

@@ -35,6 +35,18 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     plant.historian.register({ module: tag, path: `${tag}/PID1/PV.CV`, label: 'PV', eu, lo, hi, get: () => p.pv });
     plant.historian.register({ module: tag, path: `${tag}/PID1/SP.CV`, label: 'SP', eu, lo, hi, get: () => p.sp });
   };
+  /** voedingsregelaar met klepkarakteristiek (lineair, nominaal punt = beginstand) en eerste-orde vertraging; MAN: PV volgt OUT. */
+  const flowPid = (unit: string, tag: string, desc: string, eu: string, lo: number, hi: number, sp: number, out: number, mode: 'AUTO' | 'MAN' | 'CAS' = 'AUTO') => {
+    const k = sp / out; // eenheden per % klepstand
+    let flow = sp;
+    const p: Pid = plant.addModule(new Pid(ctx, tag, desc, unit, eu, lo, hi, () => ({ pv: flow * (1 + 0.0015 * Math.sin(plant.clock.elapsed / 37 + sp)), status: 'GOOD' }), [], { kp: 0.6, ti: 8, direct: false, deadband: 0 }, { sp, out, mode }));
+    plant.onPre((dt) => { flow += (k * Math.max(0, p.out) - flow) * (1 - Math.exp(-dt / 3)); });
+    reg(unit, tag);
+    plant.historian.register({ module: tag, path: `${tag}/PID1/PV.CV`, label: 'PV', eu, lo, hi, get: () => p.pv });
+    plant.historian.register({ module: tag, path: `${tag}/PID1/SP.CV`, label: 'SP', eu, lo, hi, get: () => p.sp });
+    plant.historian.register({ module: tag, path: `${tag}/PID1/OUT.CV`, label: 'OUT', eu: '%', lo: 0, hi: 100, get: () => p.out });
+    return p;
+  };
   /** echte regelaar met procesgebonden PV */
   const realPid = (unit: string, tag: string, desc: string, eu: string, lo: number, hi: number, pv: () => number, cfg: { kp: number; ti: number; direct: boolean }, sp: number, out: number, lim: LimitSpec[] = []) => {
     const p: Pid = plant.addModule(new Pid(ctx, tag, desc, unit, eu, lo, hi, () => ({ pv: pv(), status: 'GOOD' }), lim, { ...cfg, deadband: 0.2 }, { sp, out, mode: 'AUTO' }));
@@ -75,11 +87,12 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     const u = n === 1 ? 'R3001' : 'R3002';
     const nm = n === 1 ? 'R-3001' : 'R-3002';
     const f = n === 1 ? [101, 102, 103, 104, 108] : [141, 142, 143, 144, 148];
-    pid(u, `FIC-30${f[0]}`, `${nm} HSR (heavy solvent recycle) flow`, 'kg/h', 0, 20000, n === 1 ? 9200 : 8600, 46);
-    pid(u, `FIC-30${f[1]}`, `${nm} ethylene (C2=) flow`, 'kg/h', 0, 30000, n === 1 ? 14500 : 13800, 52);
-    pid(u, `FIC-30${f[2]}`, `${nm} LSR (light solvent recycle) flow`, 'kg/h', 0, 20000, n === 1 ? 6100 : 5800, 41);
-    pid(u, `FIC-30${f[3]}`, `${nm} hydrogen flow – high range`, 'kg/h', 0, 50, n === 1 ? 12.5 : 11.0, 38);
-    pid(u, `FIC-30${f[4]}`, `${nm} hydrogen flow – low range`, 'kg/h', 0, 10, n === 1 ? 1.2 : 1.0, 21);
+    flowPid(u, `FIC-30${f[0]}`, `${nm} HSR (heavy solvent recycle) flow`, 'kg/h', 0, 20000, n === 1 ? 9200 : 8600, 46);
+    flowPid(u, `FIC-30${f[1]}`, `${nm} ethylene (C2=) flow`, 'kg/h', 0, 30000, n === 1 ? 14500 : 13800, 52);
+    flowPid(u, `FIC-30${f[2]}`, `${nm} LSR (light solvent recycle) flow`, 'kg/h', 0, 20000, n === 1 ? 6100 : 5800, 41);
+    flowPid(u, `FIC-30${f[3]}`, `${nm} hydrogen flow – high range`, 'kg/h', 0, 50, n === 1 ? 12.5 : 11.0, 38);
+    flowPid(u, `FIC-30${f[4]}`, `${nm} hydrogen flow – low range`, 'kg/h', 0, 10, n === 1 ? 1.2 : 1.0, 21);
+    flowPid(u, n === 1 ? 'FIC-30105' : 'FIC-30145', `${nm} comonomer (hexene-1) flow`, 'kg/h', 0, 5000, n === 1 ? 1340 : 1270, 30);
     const t = n === 1 ? [130, 133, 123, 126] : [170, 174, 163, 166];
     const T0 = n === 1 ? 85 : 80;
     const rx = new ReactorProcess({ dens0: n === 1 ? 560 : 570, flag: n, h20: n === 1 ? 13.7 : 12.0, T0, c20: n === 1 ? 14500 : 13800, feed0: n === 1 ? 29800 : 28200 });

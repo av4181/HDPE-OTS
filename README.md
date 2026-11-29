@@ -170,3 +170,10 @@ Opmerkingen
 - Alle equipment-tags aangepast aan de INEOS PFD's (zie `docs/PFD_vergelijking.md`): V-4002A/B, S-4009, S-4001A/B, S-4013A/B, S-4011, S-4012A/B, C-4001A/B, E-4001/4002, T-5001/5002/5004, E-5004 enz.
 - Nieuwe schermen: CATACT (PFD 201), TREAT (comonomeer-/isobutaanbehandelaars, E-5013, additieftank V-5002). Herbouwd: SAS, HPSR, DEGAS, PFH (nu PK-4001 powder conveying), SFL, LPSRC, SOLV, LSR, INTERM, SLURRY (J-3001).
 - Nog te doen: PFD 601–912 (extruder, pelletizing, utilities).
+
+## v0.16 (v19) – opstartscenario Ziegler monomodaal, trendgroepen, catalyst-herstel
+- **Scenario `U1-ZG-MONO`** (opstart na stilstand, 36 geordende stappen in 5 fasen): linkerpaneel = wat / waarom / let op / bewaken, rechterpaneel = volgorde, opstartblad en live kernwaarden. Bronnen: INEOS "Reactor start-up in Ziegler monomodal", OG monomodal start-up, Start-up TEAL, IMT start-up.
+- Reactormodel: koude start, TEAL-inventaris, katalysatorvoeding, comonomeer, GC-analyzers (15 min ronde + 5 min analyse), solids, pompstroom/-vermogen, Al-ppm.
+- **Trendgroepen** (toolbar-icoon grafiek): vaste groepen per gebied – reactor 1/2 (pompstroom + temperatuur + solids + C2= + katalysator), voedingen 1/2, koeling, pompen, productie, GC, katalysator/TEAL, V-3009, IT-drum, hydrocyclones – met eigen schaal per pen en live legenda. Losse tags blijven bereikbaar via het faceplate.
+- Historian: 2 s sampling, 12 u historie (een volledige opstart blijft zichtbaar).
+- Fix: CAT_SEL (HS-30129) blijft op Zg vergrendeld zolang SEQ-3050 loopt (lockText, geen interlock-trip); dagtank-knoppen "Charge V-3005/V-3007".

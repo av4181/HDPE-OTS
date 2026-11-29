@@ -151,6 +151,8 @@ export const catalystDisplay: DisplayDef = {
         h('button', { class: 'ots-btn', title: 'Finish the running cycle, then stop and unlock CAT_SEL', onclick: () => cat.stopSeq() }, 'Stop'),
         h('button', { class: 'ots-btn', onclick: () => cat.holdSeq() }, 'Hold'),
         h('button', { class: 'ots-btn', title: 'Restart at the beginning of the step where it was held', onclick: () => { if (!cat.restartStep()) toast('Sequence is not held', 'error'); } }, 'Restart step'),
+        h('button', { class: 'ots-btn', title: 'Charge Ziegler day tank V-3005 from the Zg catalyst drums (to 90 %)', onclick: () => { cat.chargeDayTank('ZG'); app.logInstructor('V-3005 charged from Zg drums', 90); } }, 'Charge V-3005'),
+        h('button', { class: 'ots-btn', title: 'Charge chromium day tank V-3007 (to 90 %)', onclick: () => { cat.chargeDayTank('CR'); app.logInstructor('V-3007 charged', 90); } }, 'Charge V-3007'),
         h('button', { class: 'ots-btn', title: 'Abort immediately – must be started from the beginning', onclick: () => cat.abortSeq() }, 'Abort')),
       promptEl,
       h('div', { class: 'cat-row' }, 'level_start', lvStart.el, '%  level_max', lvMax.el, '%  flush F', flushSp.el, 'kg/h'),

@@ -155,3 +155,42 @@ th { background: #cbd5e1; position: sticky; top: 0; }
 .scn-score { font-size: 28px; font-weight: 800; color: #1c4fd6; }
 .scn-debrief { white-space: pre-wrap; background: #f4f7fa; border: 1px solid #b8c2cc; border-radius: 4px; padding: 8px; font: 12px/1.45 inherit; margin: 0; max-height: 260px; overflow: auto; }
 .scn-btns { display: flex; gap: 8px; }
+
+/* ---- Opstartgids (uitleg links en rechts van het scherm) ---- */
+.workspace.guided .graphic-host { left: 316px; right: 316px; }
+.workspace.guided .watch-area { right: 328px; }
+.workspace.guided .inst-drawer { left: 328px; }
+.gd { position: absolute; top: 0; bottom: 0; width: 312px; overflow-y: auto; background: #eef2f6; z-index: 6; padding: 8px 10px 14px; font-size: 12.5px; line-height: 1.42; color: #1e293b; user-select: text; }
+.gd-left { left: 0; border-right: 2px solid #334155; }
+.gd-right { right: 0; border-left: 2px solid #334155; }
+.gd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .03em; }
+.gd-count, .gd-prog { font-weight: 600; color: #1d4ed8; text-transform: none; letter-spacing: 0; }
+.gd-title { font-size: 15px; font-weight: 700; margin: 4px 0 6px; color: #0f172a; }
+.gd-sec { border: 1px solid #c3ccd6; background: #fff; border-radius: 5px; padding: 6px 8px; margin: 6px 0; }
+.gd-sec.why { border-left: 4px solid #2563eb; background: #f3f7ff; }
+.gd-sec.warn { border-left: 4px solid #dc2626; background: #fff5f5; }
+.gd-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 2px; }
+.gd-txt { white-space: normal; }
+.gd-note { background: #fef9c3; border: 1px solid #ca8a04; border-radius: 4px; padding: 3px 6px; margin: 4px 0; font-size: 11.5px; }
+.gd-ok { background: #dcfce7; border: 1px solid #16a34a; border-radius: 4px; padding: 4px 6px; margin: 4px 0; font-weight: 600; }
+.gd-ref { font-size: 11px; color: #64748b; margin: 4px 0; }
+.gd-btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.gd-btns .ots-btn[disabled] { opacity: .4; }
+.gd-watch { display: flex; justify-content: space-between; gap: 6px; padding: 2px 4px; border-bottom: 1px dotted #cbd5e1; cursor: pointer; }
+.gd-watch:hover { background: #e0e7ff; }
+.gd-tag { font-weight: 700; white-space: nowrap; }
+.gd-val { font-family: Consolas, monospace; color: #1d4ed8; text-align: right; font-size: 12px; }
+.gd-phase-why summary, .gd-det summary { cursor: pointer; font-weight: 700; font-size: 11.5px; color: #334155; margin: 4px 0; }
+.gd-intro { margin: 6px 0; color: #334155; }
+.gd-sheet { width: 100%; border-collapse: collapse; font-size: 12px; }
+.gd-sheet td { border-bottom: 1px solid #d5dce4; padding: 2px 3px; vertical-align: top; }
+.gd-sheet td:first-child { font-weight: 600; width: 46%; }
+.gd-list { margin-top: 8px; }
+.gd-pt { margin: 8px 0 2px; font-weight: 700; font-size: 11.5px; color: #0f172a; border-bottom: 2px solid #334155; }
+.gd-step { display: flex; gap: 6px; padding: 2px 3px; cursor: pointer; border-radius: 3px; }
+.gd-step:hover { background: #dbe4f0; }
+.gd-step.sel { outline: 1.5px solid #2563eb; }
+.gd-step.done { color: #15803d; }
+.gd-step.cur { font-weight: 700; background: #dbeafe; }
+.gd-step.todo { color: #64748b; }
+.gd-ico { width: 14px; flex: none; text-align: center; }

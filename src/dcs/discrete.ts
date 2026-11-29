@@ -118,7 +118,12 @@ export class DiscreteDevice implements SimModule {
     return { ok: false, reason: text };
   }
 
+  /** vergrendeling van wijzigingen (LOCK): weigert een operatorwijziging zonder het apparaat te laten trippen */
+  lockText: (() => string | null) | null = null;
+
   setSp(v: 0 | 1): WriteResult {
+    const lk = this.lockText?.();
+    if (lk && v !== this.sp) return this.reject(lk);
     if (this.target !== 'AUTO') return this.reject(`Mode is ${this.target}; set mode to AUTO to change the setpoint`);
     if (v === 1) {
       const b = this.blocking;

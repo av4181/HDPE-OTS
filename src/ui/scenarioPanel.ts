@@ -44,7 +44,9 @@ export function buildScenarioPanel(app: App): View {
         h('ul', { class: 'scn-actions' }, ...e.def.actions.map((a, i) => h('li', { class: e.results[i].doneAt !== null ? 'done' : '' }, `${e.results[i].doneAt !== null ? '✓' : '○'} ${a.text} (≤ ${mmss(a.until)})`))),
       );
     } else {
-      el.append(h('p', { class: 'hint' }, 'Bedien de installatie zoals je in bedrijf zou doen. De beoordeling volgt na afloop.'));
+      el.append(h('p', { class: 'hint' }, e.def.guide
+        ? 'Volg de opstartgids: links staat per stap wat je moet doen en waarom, rechts de volledige volgorde en het opstartblad. Stap-voor-stap controle door de simulator; de beoordeling volgt na afloop.'
+        : 'Bedien de installatie zoals je in bedrijf zou doen. De beoordeling volgt na afloop.'));
     }
     el.append(
       h('div', { class: 'scn-btns' },

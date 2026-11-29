@@ -60,6 +60,11 @@ export class CatalystProcess {
   dumped = 0;
   backflow = false;
 
+  /** dagtank bijvullen tot 90 % (catalyst-drums: Zg-slurry in V-3005, Cr-poeder in V-3007) */
+  chargeDayTank(t: CataType): void {
+    if (t === 'ZG') this.zgVol = 1.8; else this.crMass = 360;
+  }
+
   get level(): number { return (this.vol / V3009_CAP) * 100; }
   get conc9(): number { return this.vol > 1e-6 ? this.cata / this.vol : 0; }
   get slurryKgh(): number { return this.qSlurry * RHO_LIR * 3600; }

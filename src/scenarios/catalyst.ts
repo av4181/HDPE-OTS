@@ -10,6 +10,7 @@ import { addSketchModules } from './sketch';
 import { addDegasser, degasValveCfg } from './degasser';
 import { SKETCHES } from './screens';
 import type { ReactorProcess } from './reactorProcess';
+import { addReactorInstruments, type StartupModel } from './reactorInstruments';
 import { MOTOR_CFG, SELECTOR_CFG, VALVE_CFG } from './dcCfg';
 
 export const CATALYST_UNIT = 'CATALYST';
@@ -40,8 +41,12 @@ export interface Catalyst {
   /** cyclisch: na afloop wacht de sequentie op het volgende laag-niveau (zoals het DCS: RUN blijft staan tot STOP) */
   repeat: { on: boolean; cmd: string };
   tea: { r1: number; r2: number };
+  /** reactor-opstartmodel (GC-analyzers, TEAL-/katalysatorkoppeling) */
+  startup: StartupModel;
   /** operator-prompt in de Wet-stap (to_wet verstreken zonder Pwet): Hold / Continue / Extra time */
   ui: { prompt: string | null };
+  /** dagtank bijvullen uit catalyst-drums (Zg: V-3005 / Cr: V-3007) */
+  chargeDayTank(t: CataType): void;
   startSeq(cmd: string): boolean;
   /** STOP: de lopende cyclus wordt afgewerkt, daarna sluiten alle kleppen en wordt CAT_SEL ontgrendeld */
   stopSeq(): void;
@@ -147,7 +152,8 @@ export function buildCatalyst(seed = 7): Catalyst {
     dc[me.n2].conditions = [{ id: 'LIR_OPEN', text: `${me.top} open (backflow LIR to N2 header, I-3010-O/I-3011-O)`, blocking: () => dc[me.top].pv !== 0, bypassed: false }];
     dc[me.out].conditions = [{ id: 'OTHER_OUT', text: `${other.out} open (avoid simultaneous Cr / Zg transfer)`, blocking: () => dc[other.out].pv !== 0, bypassed: false }];
   }
-  dc['HS-30129'].conditions = [{ id: 'SEQ_LOCK', text: 'CAT_SEL locked by SEQ-3050 (LOCK until the sequence is stopped)', blocking: () => locked, bypassed: false }];
+  // LOCK: de selector blijft staan, een wijziging wordt geweigerd (geen interlock-trip) tot de sequentie gestopt is
+  dc['HS-30129'].lockText = () => (locked ? 'CAT_SEL locked by SEQ-3050 (LOCK until the sequence is stopped)' : null);
 
   // ---- instrumenten ----
   const lt = plant.addModule(new AnalogInput(ctx, 'LT-30060', 'V-3009 catalyst slurry vessel level', UNIT, '%', 0, 100, () => P.level, [
@@ -376,12 +382,15 @@ export function buildCatalyst(seed = 7): Catalyst {
   reg('PT-30044', 'PT-30044/AI1/OUT.CV', 'PV', 'barg', 0, 14, () => pt44.pv);
   reg('PT-30054', 'PT-30054/AI1/OUT.CV', 'PV', 'barg', 0, 14, () => pt54.pv);
   reg('DI-30060', 'DI-30060/AI1/OUT.CV', 'PV', 'kg/m³', 0, 40, () => di60.pv);
+  reg('FT-30080', 'FT-30080/AI1/OUT.CV', 'PV', 'kg/h', 0, 20, () => ft80.pv);
+  reg('FT-30081', 'FT-30081/AI1/OUT.CV', 'PV', 'kg/h', 0, 20, () => ft81.pv);
   for (const p of [fic50, fic60, fic40, pic10, pic60]) {
     reg(p.tag, `${p.tag}/PID1/PV.CV`, 'PV', p.eu, p.lo, p.hi, () => p.pv);
     reg(p.tag, `${p.tag}/PID1/SP.CV`, 'SP', p.eu, p.lo, p.hi, () => p.sp);
     reg(p.tag, `${p.tag}/PID1/OUT.CV`, 'OUT', '%', 0, 100, () => p.out);
   }
   const { rx, cool, cl } = addStaticSections(plant, dc, { tea1: ft80, tea2: ft81 });
+  const startup = addReactorInstruments(plant, dc, rx, P);
   addSketchModules(plant, SKETCHES, { cfg: degasValveCfg });
   const degas = addDegasser(plant, rx);
   degas.startAll();
@@ -390,5 +399,6 @@ export function buildCatalyst(seed = 7): Catalyst {
   plant.alarms.alarms.clear();
   plant.journal.records.length = 0;
   plant.historian.sample(plant.clock.now());
-  return { plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, ui, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
+  const chargeDayTank = (t: CataType): void => { P.chargeDayTank(t); };
+  return { plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, startup, ui, chargeDayTank, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
 }

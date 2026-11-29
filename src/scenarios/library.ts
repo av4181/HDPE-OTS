@@ -1,4 +1,5 @@
 import type { ScenarioDef, World } from './engine';
+import { ZG_STARTUP } from './zgStartup';
 
 const alarmAcked = (t: World, id: string): boolean => {
   const a = t.plant.alarms.alarms.get(id);
@@ -85,4 +86,5 @@ export const SCENARIOS: ScenarioDef[] = [
     maxTime: 3600,
     speedHint: 10,
   },
+  ZG_STARTUP,
 ];

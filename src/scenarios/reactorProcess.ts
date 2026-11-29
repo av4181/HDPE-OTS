@@ -21,6 +21,7 @@ export interface RxCfg {
   ts0?: number; // nominale koelmiddel-aanvoertemperatuur naar de mantel °C
   tFeed?: number; // voedingstemperatuur °C
   fj0?: number; // nominale mantelflow (m³/h)
+  conv?: number; // nominale ethyleenconversie (default 0,855)
 }
 export interface RxIn {
   c2: number; // ethyleenflow kg/h
@@ -30,6 +31,7 @@ export interface RxIn {
   fj: number; // koelmiddelflow door de mantel m³/h (0 = pomp uit)
   kill: boolean; // KILL-klep open
   h2?: number; // waterstofflow kg/h (hi + lo range)
+  m2?: number; // hexeen in de voeding (mol/L); default = nominaal
 }
 
 export const DH_RXN = 3558; // kJ/kg PE (Wuhan-presentatie)
@@ -57,7 +59,16 @@ export class ReactorProcess {
   fj = 0;
   readonly cfg: Required<RxCfg>;
   private rp0: number;
-  readonly zn: ZieglerCSTR;
+  zn: ZieglerCSTR;
+  /** opstart-koppeling: relatieve katalysatorvoeding (1 = nominaal) uit de echte katalysatorflow; null = nominale bedrijfsvoering (activiteit = catMult) */
+  catRel: number | null = null;
+  /** TEAL-inventaris in de reactor (kg) – activator/scavenger; actief als `tealOn` */
+  tealInv = 0;
+  tealOn = false;
+  /** hexeen in de voeding (mol/L) uit de comonomeerflow; null = nominaal */
+  m2Feed: number | null = null;
+  /** conversie waarop de kinetiek gekalibreerd is */
+  conv = 0.855;
   private tau0: number;
   private mass: number;
   /** vaste-stofgehalte (massafractie PE in de slurry) en slurrydichtheid — voor 'solids in control' */
@@ -68,9 +79,10 @@ export class ReactorProcess {
   private uaJ: number;
 
   constructor(c: RxCfg) {
-    this.cfg = { dens0: 560, ts0: c.T0 - 28, tFeed: 55, fj0: 1400, flag: 1, h20: 13, m2In: 0.3, ...c };
+    this.cfg = { dens0: 560, ts0: c.T0 - 28, tFeed: 55, fj0: 1400, flag: 1, h20: 13, m2In: 0.3, conv: 0.855, ...c };
     const k = this.cfg;
-    this.rp0 = (0.855 * k.c20) / 1000;
+    this.conv = k.conv ?? 0.855;
+    this.rp0 = (this.conv * k.c20) / 1000;
     this.rp = this.rp0;
     const q0 = k.feed0 / 560; // m³/h (ρ_slurry ≈ 560 kg/m³)
     this.tau0 = 100 / q0; // reactorvolume 100 m³
@@ -94,6 +106,35 @@ export class ReactorProcess {
     this.Tr = k.ts0 + qJ0 / fc;
   }
 
+  /** isobutaan-molariteit (mol/L) voor de GC-berekening van mol% */
+  static readonly MISO = 7.45;
+  get c2Mol(): number { const m = this.zn.x[0]; return (100 * m) / (m + ReactorProcess.MISO); }
+  get c6Mol(): number { const m = this.zn.x[1]; return (100 * m) / (m + ReactorProcess.MISO); }
+  get h2Mol(): number { const m = this.zn.x[2]; return (100 * m) / (m + ReactorProcess.MISO); }
+
+  /** activiteitsfactor door TEAL: te weinig TEAL in de reactor → verontreinigingen doden de actieve plaatsen (nominaal ≈ 7 kg) */
+  get tealFactor(): number { return this.tealOn ? Math.max(0, Math.min(1, this.tealInv / 5)) : 1; }
+
+  /** Koude opstart: reactor vloeistofvol met schone isobutaan, geen etheen/waterstof/katalysator/vaste stof. */
+  coldStart(T: number, conv = 0.96): void {
+    if (conv !== this.conv) {
+      this.conv = conv;
+      this.rp0 = (conv * this.cfg.c20) / 1000;
+      this.zn = new ZieglerCSTR({ flag: this.cfg.flag, volumeL: 100000, tauH: this.tau0, m1In: this.cfg.c20 / 28.054 / (this.cfg.feed0 / 560), m2In: this.cfg.m2In, h2In: this.cfg.h20 / 2.016 / (this.cfg.feed0 / 560), T0: this.cfg.T0 + 273.15, rp0: this.rp0 });
+    }
+    this.zn.x.fill(0);
+    this.zn.x[1] = 0.01; // restant hexeen van het vorige grade
+    this.zn.rpTph = 0;
+    this.rp = 0;
+    this.T = T;
+    this.w = 0;
+    this.dens = this.rhoL;
+    this.act = 1; this.killed = false; this.catMult = 1;
+    this.catRel = 0; this.m2Feed = 0;
+    this.tealInv = 0; this.tealOn = true;
+    this.qRxn = 0;
+  }
+
   /** Herstart na KILL (instructeur) */
   reset(): void { this.killed = false; this.act = 1; }
 
@@ -101,12 +142,12 @@ export class ReactorProcess {
     const k = this.cfg;
     // ---- katalysator / kill ----
     if (u.kill || (this.autoKill && this.T >= this.killTemp)) this.killed = true;
-    const target = this.killed ? 0 : this.catMult;
+    const target = this.killed ? 0 : this.catMult * this.tealFactor;
     const tau = this.killed ? 20 : 300;
     this.act += (target - this.act) * (1 - Math.exp(-dt / tau));
     // ---- productie ----
     const q = Math.max(1, u.feed) / 560;
-    this.zn.advance(dt, { T: this.T + 273.15, m1In: Math.max(0, u.c2) / 28.054 / q, m2In: k.m2In, h2In: Math.max(0, u.h2 ?? k.h20) / 2.016 / q, tauH: 100 / q, sIn: this.act, kill: this.killed ? 1 : 0 });
+    this.zn.advance(dt, { T: this.T + 273.15, m1In: Math.max(0, u.c2) / 28.054 / q, m2In: u.m2 ?? this.m2Feed ?? k.m2In, h2In: Math.max(0, u.h2 ?? k.h20) / 2.016 / q, tauH: 100 / q, sIn: this.catRel === null ? this.act : this.catRel * this.act, kill: this.killed ? 1 : 0 });
     this.rp += (this.zn.rpTph - this.rp) * (1 - Math.exp(-dt / 10));
     this.qRxn = (this.rp * 1000 * DH_RXN) / 3600;
     // ---- vaste stoffen: productie erin, slurry-afvoer (= voeding) eruit; dichtheid uit w ----
