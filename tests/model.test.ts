@@ -3,7 +3,6 @@ import {
   C1, CentPump, Filter, INDUCTION_CURVE, Network, OpenVessel, PipeFlow, PressNode, RotorSpeed, Spline, Valve,
   gpmToM3s, opening, totalVolume, volumeAtLevel, LevelCurve, orifice,
 } from '../src/model';
-import { TankProcess, solveSteadySignal } from '../src/scenarios/tank101Process';
 
 describe('Spline', () => {
   it('gaat exact door de punten en extrapoleert lineair', () => {
@@ -269,46 +268,6 @@ describe('RotorSpeed (RotorSpeed_OTS.pdf)', () => {
   });
 });
 
-describe('Tank101-proces', () => {
-  it('stationair punt komt uit het model: uitstroom = voeding, niveau constant', () => {
-    const sig = solveSteadySignal(500, 30);
-    const p = new TankProcess(500, 30, sig * 100, true);
-    for (let i = 0; i < 600; i++) p.update(0.5, 1, true, sig * 100);
-    expect(p.outFlow).toBeCloseTo(30, 0);
-    expect(p.level).toBeCloseTo(500, 0);
-    expect(sig * 100).toBeGreaterThan(50);
-    expect(sig * 100).toBeLessThan(62);
-  });
-  it('filterverstopping geeft een groter ΔP over het filter en lagere zuigdruk (zichtbaar voor de operator)', () => {
-    const sig = solveSteadySignal(500, 30) * 100;
-    const run = (pl: number) => {
-      const p = new TankProcess(500, 30, sig, true);
-      p.filterPlugging = pl;
-      for (let i = 0; i < 400; i++) p.update(0.5, 1, true, sig);
-      return p;
-    };
-    const a = run(0);
-    const b = run(0.8);
-    expect(b.filterDpBar).toBeGreaterThan(a.filterDpBar * 10);
-    expect(b.suctionPressure).toBeLessThan(a.suctionPressure);
-  });
-  it('FCV luchtverlies (fail closed): debiet 0 en pomp loopt dead-head op de afsluitdruk', () => {
-    const sig = solveSteadySignal(500, 30) * 100;
-    const p = new TankProcess(500, 30, sig, true);
-    p.fcvAirFail = true;
-    for (let i = 0; i < 300; i++) p.update(0.5, 1, true, sig);
-    expect(p.outFlow).toBeLessThan(0.2);
-    expect(p.dischargePressure - p.suctionPressure).toBeCloseTo((998 * 9.80665 * 35 * 0.985 ** 2) / 1e5, 0);
-  });
-  it('pompslijtage en gas verlagen de opvoerhoogte (CentPump: snelheidsfactor)', () => {
-    const sig = solveSteadySignal(500, 30) * 100;
-    const run = (w: number) => {
-      const p = new TankProcess(500, 30, sig, true);
-      p.pumpWear = w;
-      for (let i = 0; i < 400; i++) p.update(0.5, 1, true, sig);
-      return p;
-    };
-    expect(run(0.8).outFlow).toBeLessThan(run(1).outFlow - 3);
-  });
+describe('Eenheden', () => {
   it('gpm helper klopt', () => expect(gpmToM3s(15850.3231)).toBeCloseTo(1, 6));
 });

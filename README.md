@@ -87,3 +87,11 @@ Motor Control, Regulatory Control, Trending, Cascade, Unit Alarms, Equipment Mod
 - `src/model/zieglerReactor.ts`: CSTR rond die kinetiek (toestanden M1, M2, H2, N0, N1/N2, Y0 per site-type; stijve integratie). Katalysatoractivering is quasi-oogenblikkelijk (ka/kaa ≈ 1e18); de katalysatorvoeding wordt bij constructie gekalibreerd op de nominale productie (R-3001 12,4 t/h, conversie ≈ 85 %). Resultaten worden gecachet.
 - `ReactorProcess` gebruikt nu die kinetiek in plaats van een vaste Arrhenius-factor: Rp hangt af van T, C2-flow, H2-flow (FIC-…104/108), katalysatorvoeding en verblijftijd. Warmtemassa verhoogd (slurry + staal).
 - Nog niet gebruikt: Cr-katalysator (S1/kaH-pad), momenten Y1/Y2 en dode polymeermomenten (→ MI/dichtheid-voorspelling QI-3x01/03), hexeen-dynamiek (vaste voedingsconcentratie), koppeling met het katalysatorscherm, en de Fortran-rekenblokken (absorptie, degassing).
+
+## v0.8 (v11)
+- TANK101-scherm, -site, -scenario's en -tests zijn verwijderd; de app start op het Overview.
+- Surge tank **V-3002** van het reactorkoelsysteem (`src/scenarios/surgeTank.ts`) hergebruikt de TANK101-logica (vat + pomp + niveauregeling):
+  LI-30221 / LIC-30221 → LV-30220 + XV-30220 (make-up gepolijst water), pompen P-3004A/B met droogloop-interlock, N2-blanket PIC-30222 (0,5 barg, PSV 0,7), interlock I-3007-O, thermische uitzetting uit de koelwaterlus.
+- Scherm RX COOLING toont het gemeenschappelijke deel (V-3002, P-3004A/B) onder de twee reactorkoelkringen; instructeurspaneel heeft lek / verlies gepolijst water / N2-verlies / LV-30220 vast / pomptrips.
+- Scenario's: S1 surge tank hoog niveau, S2 verlies koelwater, S3 hoge reactortemperatuur.
+- Navigatiefix: het ▾-menu onder de display-set-tabs (o.a. REACTORS → RX COOLING) sloot op mousedown vóór de click; menu sluit nu pas bij een klik buiten het menu.

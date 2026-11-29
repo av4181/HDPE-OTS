@@ -36,7 +36,7 @@ function feedRow(app: App, add: Add, svg: SVGElement, x0: number, r: number, tag
 
 /* ============================================================ CO-CATALYST ============================================================ */
 export const cocatDisplay: DisplayDef = {
-  id: 'COCAT', nav: 'CO-CATALYST', title: 'Co-Catalyst Systems', revisions: ['REV.1  27-11-26'], unit: 'COCAT', site: 'CATALYST', level: 2, parent: 'OVERVIEW',
+  id: 'COCAT', nav: 'CO-CATALYST', title: 'Co-Catalyst Systems', revisions: ['REV.1  27-11-26'], unit: 'COCAT', level: 2, parent: 'OVERVIEW',
   build(app) {
     const W = 1440, H = 820;
     const { outer, stage } = makeStage(W, H);
@@ -100,7 +100,7 @@ RX[0].tags.qi = ['QI-30101', 'QI-30102', 'QI-30103', 'QI-30104'];
 RX[1].tags.qi = ['QI-30201', 'QI-30202', 'QI-30203', 'QI-30204'];
 
 export const reactorOverview: DisplayDef = {
-  id: 'REACT', nav: 'REACTORS', title: 'Reactors R-3001 / R-3002 and Intermediate Treatment', revisions: ['REV.1  27-11-26'], unit: 'INTERM', site: 'CATALYST', level: 2, parent: 'OVERVIEW',
+  id: 'REACT', nav: 'REACTORS', title: 'Reactors R-3001 / R-3002 and Intermediate Treatment', revisions: ['REV.1  27-11-26'], unit: 'INTERM', level: 2, parent: 'OVERVIEW',
   build(app) {
     const W = 1600, H = 990;
     const { outer, stage } = makeStage(W, H);
@@ -168,13 +168,13 @@ export const reactorOverview: DisplayDef = {
 
 /* ============================================================ REACTOR COOLING (dubbele mantel, gesloten koelcircuit) ============================================================ */
 export const reactorCooling: DisplayDef = {
-  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling – jackets, plate coolers and cooling water', revisions: ['REV.1  28-11-26'], unit: 'R3001', units: ['R3001', 'R3002'], site: 'CATALYST', level: 3, parent: 'REACT',
+  id: 'COOL', nav: 'RX COOLING', title: 'Reactor Cooling – jackets, plate coolers and cooling water', revisions: ['REV.2  29-11-26'], unit: 'R3001', units: ['R3001', 'R3002', 'COOLSYS'], level: 3, parent: 'REACT',
   build(app) {
-    const W = 1440, H = 830;
+    const W = 1440, H = 1030;
     const { outer, stage } = makeStage(W, H);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
     const gems: Gem[] = []; const add = adder(stage, gems);
-    svg.append(s('line', { x1: 720, y1: 20, x2: 720, y2: H - 20, class: 'zone-line' }));
+    svg.append(s('line', { x1: 720, y1: 20, x2: 720, y2: 630, class: 'zone-line' }), s('line', { x1: 20, y1: 640, x2: W - 20, y2: 640, class: 'zone-line' }));
     ([1, 2] as const).forEach((n) => {
       const ox = n === 1 ? 0 : 720;
       const tic = n === 1 ? 'TIC-30120' : 'TIC-30160';
@@ -217,14 +217,38 @@ export const reactorCooling: DisplayDef = {
       svg.append(navLink(app, ox + 560, 560, `R-300${n} detail ►`, `REACT${n}`));
       add(aiGem(app, n === 1 ? 'JI-30001' : 'JI-30002', ox + 560, 590));
     });
+    // ---- gemeenschappelijk deel: surge tank V-3002 en circulatiepompen P-3004A/B (04.03 Reactor cooling system) ----
+    const vx = 430, vy = 720, vw = 120, vh = 170, L = vy + vh + 40, cx = vx + vw / 2;
+    const fill = s('rect', { x: vx + 3, y: vy + vh - 3, width: vw - 6, height: 0, class: 'tank-fill' });
+    svg.append(
+      lab(20, 662, 'Reactor coolant system – common to R-3001 and R-3002', 'glabel b'),
+      s('rect', { x: vx, y: vy, width: vw, height: vh, rx: 40, class: 'vessel' }), fill,
+      lab(cx, vy + vh / 2 + 4, 'V-3002', 'glabel b', 'middle'), lab(cx, vy + vh / 2 + 20, '(surge)', 'glabel dim', 'middle'),
+      pipe(`M ${cx} 690 L ${cx} ${vy + 4}`), lab(cx - 12, 700, 'Nitrogen blanket 0.5 barg', 'glabel dim', 'end'),
+      s('polygon', { points: `${vx - 4},${vy + 12} ${vx - 30},${vy + 12} ${vx - 17},${vy + 32}`, class: 'pipe-arrow' }), lab(vx - 36, vy + 26, 'PSV-30223 0.7 barg', 'glabel dim', 'end'),
+      pipe(`M 20 ${vy + 90} L ${vx} ${vy + 90}`), lab(20, vy + 50, 'Polished water (make-up)', 'glabel dim'),
+      // uit tank → zuigheader → pompen P-3004A/B → persheader → mantels / koelers
+      pipe(`M ${cx} ${vy + vh} L ${cx} ${L} L 760 ${L} L 760 ${vy + 75}`), pipe(`M 760 ${L - 55} L 790 ${L - 55}`),
+      pipe(`M 760 ${vy + 75} L 790 ${vy + 75}`),
+      pipe(`M 850 ${vy + 75} L 880 ${vy + 75} L 880 ${L} L 1230 ${L}`), pipe(`M 850 ${L - 55} L 880 ${L - 55}`),
+      lab(cx + 10, L + 34, 'From R-3001 / R-3002 jackets (hot return header)', 'glabel dim'),
+      lab(900, L + 18, 'To jacket pumps P-3011 / P-3012 and plate coolers (above)', 'glabel dim'),
+    );
+    add(valveGem(app, 'XV-30220', 170, vy + 50, {})); add(controlValveGem(app, 'LIC-30221', 290, vy + 52, { label: 'LV-30220', pos: () => app.plant.pid('LIC-30221').out }));
+    add(aiGem(app, 'FI-30220', 150, vy + 120));
+    add(valveGem(app, 'XV-30221', cx - 16, 650, { vertical: true }));
+    add(pidGem(app, 'PIC-30222', vx + 190, vy - 30)); add(pidGem(app, 'LIC-30221', vx + 190, vy + 55));
+    add(aiGem(app, 'LI-30221', vx + 190, vy + 140)); add(aiGem(app, 'TI-30223', vx + 190, vy + 190));
+    add(motorGem(app, 'P-3004A', 790, vy + 48)); add(motorGem(app, 'P-3004B', 790, L - 82));
+    add(aiGem(app, 'PI-30224', 900, vy + 40));
     stage.prepend(svg);
     // trend onderaan (beide reactoren)
-    const paths = ['TI-30130', 'TI-30170', 'FI-30121', 'FI-30161'].flatMap((m) => penPaths(app, m));
+    const paths = ['TI-30130', 'TI-30170', 'LI-30221'].flatMap((m) => penPaths(app, m));
     const chart = new TrendChart(app, paths, { axes: true, height: 150, span: 900 });
-    const tr = h('div', { class: 'rx-trend' }, h('div', { class: 'trend-title' }, 'Reactor temperatures and cooling water flows'), chart.el);
-    tr.style.cssText = 'position:absolute;left:20px;top:640px;width:1400px;';
+    const tr = h('div', { class: 'rx-trend' }, h('div', { class: 'trend-title' }, 'Reactor temperatures, cooling water flows and surge tank level'), chart.el);
+    tr.style.cssText = 'position:absolute;left:1000px;top:660px;width:420px;';
     stage.append(tr);
-    return { el: outer, gems, update: () => chart.draw(), dispose: () => chart.dispose() };
+    return { el: outer, gems, update: () => { chart.draw(); const lv = Math.max(0, Math.min(100, app.cat.cool.process.level)); const hh = ((vh - 6) * lv) / 100; fill.setAttribute('height', String(hh)); fill.setAttribute('y', String(vy + vh - 3 - hh)); }, dispose: () => chart.dispose() };
   },
 };
 
@@ -233,7 +257,7 @@ const detail = (n: 1 | 2): DisplayDef => {
   const c = RX[n - 1];
   const t = c.tags;
   return {
-    id: `REACT${n}`, nav: `R-300${n}`, title: `Reactor R-300${n}`, revisions: ['REV.1  27-11-26'], unit: n === 1 ? 'R3001' : 'R3002', site: 'CATALYST', level: 3, parent: 'REACT',
+    id: `REACT${n}`, nav: `R-300${n}`, title: `Reactor R-300${n}`, revisions: ['REV.1  27-11-26'], unit: n === 1 ? 'R3001' : 'R3002', level: 3, parent: 'REACT',
     build(app) {
       const W = 1440, H = 860;
       const { outer, stage } = makeStage(W, H);

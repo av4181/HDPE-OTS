@@ -1,5 +1,7 @@
-import type { InitState, Tank101 } from './tank101';
-import { buildTank101 } from './tank101';
+import { buildCatalyst, type Catalyst } from './catalyst';
+
+/** De wereld waarop scenario's draaien: de HDPE-plant (catalyst, co-catalyst, reactoren, koelsysteem). */
+export type World = Catalyst;
 
 /**
  * Scenario-engine (laag 3): scripted tijdlijn van malfunctions, verwachte operatoracties met tijdvenster,
@@ -11,7 +13,7 @@ export interface TimelineEvent {
   at: number; // s na start
   ramp?: number; // s
   label: string; // Nederlands, voor het instructeurslog
-  apply: (t: Tank101, frac: number) => void;
+  apply: (t: World, frac: number) => void;
 }
 
 export interface ExpectedAction {
@@ -22,7 +24,7 @@ export interface ExpectedAction {
   from: number;
   until: number;
   points: number;
-  check: (t: Tank101) => boolean;
+  check: (t: World) => boolean;
   /** toelichting in de nabespreking */
   why: string;
 }
@@ -31,14 +33,13 @@ export interface Penalty {
   id: string;
   text: string;
   points: number;
-  check: (t: Tank101) => boolean;
+  check: (t: World) => boolean;
 }
 
 export interface ScenarioDef {
   id: string;
   title: string;
   level: 'basis' | 'gevorderd';
-  init: InitState;
   /** briefing voor de trainee (geen oplossing verklappen) */
   briefing: string;
   /** instructeursnotitie: wat gebeurt er en wat is het doel */
@@ -58,7 +59,7 @@ export interface ActionResult {
 }
 
 export class ScenarioEngine {
-  t: Tank101;
+  t: World;
   elapsed = 0;
   finished = false;
   readonly results: ActionResult[];
@@ -68,10 +69,10 @@ export class ScenarioEngine {
   private ramping = new Map<number, number>();
   private acc = 0;
 
-  constructor(readonly def: ScenarioDef, t?: Tank101) {
-    this.t = t ?? buildTank101(def.init);
+  constructor(readonly def: ScenarioDef, t?: World) {
+    this.t = t ?? buildCatalyst();
     this.results = def.actions.map((a) => ({ id: a.id, doneAt: null, earned: 0, late: false }));
-    this.t.plant.onPost((dt) => this.update(dt));
+    this.t.plant.onPost((dt: number) => this.update(dt));
     this.logLine('Scenario gestart');
   }
 

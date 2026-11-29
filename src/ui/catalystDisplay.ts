@@ -15,7 +15,6 @@ export const catalystDisplay: DisplayDef = {
   title: 'Catalyst Feed & Interface – Chromium / Ziegler',
   revisions: ['REV.2  27-11-26'],
   unit: 'CATALYST',
-  site: 'CATALYST',
   level: 2,
   parent: 'OVERVIEW',
   build(app) {
@@ -200,7 +199,6 @@ export const catalystCE: DisplayDef = {
   title: 'Cause & Effect – Catalyst section',
   revisions: ['REV.1  26-11-26'],
   unit: 'CATALYST',
-  site: 'CATALYST',
   level: 3,
   parent: 'CAT',
   build(app) {
@@ -236,7 +234,6 @@ export const catalystTrends: DisplayDef = {
   title: 'Catalyst Feed – Embedded Trends',
   revisions: ['REV.1  26-11-26'],
   unit: 'CATALYST',
-  site: 'CATALYST',
   level: 4,
   parent: 'CAT',
   build(app) {

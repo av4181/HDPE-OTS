@@ -67,7 +67,13 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
     );
   }
   document.body.append(menuEl);
-  setTimeout(() => document.addEventListener('mousedown', hideMenu, { once: true }), 0);
+  // sluit pas bij een klik BUITEN het menu; een mousedown op een menu-item mag het item niet vóór de click verwijderen
+  const outside = (e: MouseEvent): void => {
+    if (menuEl && e.target instanceof Node && menuEl.contains(e.target)) return;
+    document.removeEventListener('mousedown', outside, true);
+    hideMenu();
+  };
+  setTimeout(() => document.addEventListener('mousedown', outside, true), 0);
 }
 export function hideMenu(): void {
   menuEl?.remove();

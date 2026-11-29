@@ -6,51 +6,59 @@ const def = (id: string) => SCENARIOS.find((s) => s.id === id)!;
 function run(e: ScenarioEngine, seconds: number, dt = 0.5): void {
   for (let i = 0; i < seconds / dt; i++) e.t.plant.tick(dt);
 }
+const ack = (e: ScenarioEngine) => e.t.plant.alarms.ackAllVisible();
 
-describe('S1 – verstopt filter', () => {
-  it('niets doen: alarmen verschijnen, geen punten, zuigdruk-fout', () => {
-    const e = new ScenarioEngine(def('S1-FILTER'));
-    run(e, 1500);
-    expect(e.t.plant.alarms.alarms.has('PDI-101/HI_ALM')).toBe(true);
+describe('S1 – surge tank make-up vol open', () => {
+  it('niets doen: niveau loopt naar HI_HI, lage score', () => {
+    const e = new ScenarioEngine(def('S1-SURGE-HI'));
+    run(e, 2400);
+    expect(e.t.plant.alarms.alarms.has('LI-30221/HI_HI_ALM')).toBe(true);
     expect(e.percent).toBeLessThan(30);
-    expect(e.finished).toBe(true);
   });
-  it('goede operator: bevestigt, verlaagt debiet → hoge score', () => {
-    const e = new ScenarioEngine(def('S1-FILTER'));
-    // wacht tot het ΔP-alarm er is
-    for (let i = 0; i < 4000 && !e.t.plant.alarms.alarms.get('PDI-101/HI_ALM')?.active; i++) e.t.plant.tick(0.5);
-    e.t.plant.alarms.ack('PDI-101/HI_ALM');
-    e.t.fic102.setMode('AUTO');
-    run(e, 1); // modewissel wordt actief na een scan
-    expect(e.t.fic102.setSp(20).ok).toBe(true);
+  it('goede operator: bevestigt, sluit XV-30220 → hoge score', () => {
+    const e = new ScenarioEngine(def('S1-SURGE-HI'));
+    for (let i = 0; i < 4000 && !e.t.plant.alarms.alarms.get('LI-30221/HI_ALM')?.active; i++) e.t.plant.tick(0.5);
+    ack(e);
+    e.t.plant.dc('XV-30220').casCommand(0);
     run(e, 900);
-    expect(e.percent).toBeGreaterThanOrEqual(75);
-    expect(e.t.pi101.pv).toBeGreaterThan(0.8);
+    expect(e.percent).toBeGreaterThanOrEqual(80);
     expect(e.debrief().join('\n')).toMatch(/Score/);
   });
 });
 
-describe('S2 – verlies instrumentlucht', () => {
-  it('goede operator wordt beloond; niets doen → niveau stijgt', () => {
-    const good = new ScenarioEngine(def('S2-AIRFAIL'));
-    run(good, 40);
-    good.t.plant.alarms.ackAllVisible();
-    good.t.fic102.setMode('MAN');
-    good.t.mtr102.setSp(0);
-    run(good, 600);
-    expect(good.percent).toBeGreaterThanOrEqual(80);
-
-    const bad = new ScenarioEngine(def('S2-AIRFAIL'));
-    run(bad, 900);
-    expect(bad.t.process.level).toBeGreaterThan(900);
-    expect(bad.percent).toBeLessThan(30);
+describe('S2 – verlies koelwater', () => {
+  it('niets doen: pompen trippen en reactor wordt te heet', () => {
+    const e = new ScenarioEngine(def('S2-COOLANT-LOSS'));
+    run(e, 3600);
+    expect(e.t.plant.dc('P-3004A').pv).toBe(0);
+    expect(e.percent).toBeLessThan(40);
+  });
+  it('goede operator killt beide reactoren', () => {
+    const e = new ScenarioEngine(def('S2-COOLANT-LOSS'));
+    for (let i = 0; i < 4000 && !e.t.plant.alarms.alarms.get('LI-30221/LO_ALM')?.active; i++) e.t.plant.tick(0.5);
+    ack(e);
+    e.t.plant.dc('XV-30110').casCommand(1);
+    e.t.plant.dc('XV-30150').casCommand(1);
+    run(e, 3000);
+    expect(e.percent).toBeGreaterThanOrEqual(75);
   });
 });
 
-describe('S3 – voedingsverstoring', () => {
-  it('cascade vangt de verstoring op zonder ingreep', () => {
-    const e = new ScenarioEngine(def('S3-FEED'));
-    run(e, 2400, 0.5);
-    expect(e.percent).toBeGreaterThanOrEqual(80);
+describe('S3 – hoge reactortemperatuur', () => {
+  it('niets doen: temperatuur loopt op', () => {
+    const e = new ScenarioEngine(def('S3-HIGH-T'));
+    const t0 = e.t.rx[0].T;
+    run(e, 1500);
+    expect(e.t.rx[0].T).toBeGreaterThan(t0 + 3);
+    expect(e.percent).toBeLessThan(50);
+  });
+  it('goede operator: ethyleen terugnemen houdt temperatuur onder controle', () => {
+    const e = new ScenarioEngine(def('S3-HIGH-T'));
+    run(e, 200);
+    ack(e);
+    e.t.plant.pid('FIC-30102').setSp(10500);
+    e.t.plant.pid('FIC-30142').setSp(10000);
+    run(e, 2500);
+    expect(e.percent).toBeGreaterThanOrEqual(70);
   });
 });

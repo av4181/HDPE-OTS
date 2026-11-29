@@ -4,6 +4,7 @@ import { Pid } from '../dcs/pid';
 import type { Plant } from '../dcs/plant';
 import type { LimitSpec } from '../dcs/limits';
 import { ReactorProcess } from './reactorProcess';
+import { addSurgeTank, type CoolingSystem } from './surgeTank';
 import { MOTOR_CFG, SELECTOR_CFG, VALVE_CFG } from './dcCfg';
 
 /**
@@ -15,7 +16,7 @@ export const REACTOR_UNITS = { COCAT: 'COCAT', R1: 'R3001', R2: 'R3002', INTERM:
 
 export interface StaticSection { tags: Record<string, string[]> }
 
-export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevice>, existing: { tea1: AnalogInput; tea2: AnalogInput }): { rx: [ReactorProcess, ReactorProcess] } {
+export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevice>, existing: { tea1: AnalogInput; tea2: AnalogInput }): { rx: [ReactorProcess, ReactorProcess]; cool: CoolingSystem } {
   const ctx = plant.ctx;
   const mods: Record<string, string[]> = { COCAT: [], R3001: [], R3002: [], INTERM: [] };
   const reg = (unit: string, tag: string) => mods[unit].push(tag);
@@ -110,13 +111,14 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     valve(u, n === 1 ? 'UZV-30131' : 'UZV-30171', `${nm} drain valve`, 0);
   };
   R(1); R(2);
+  const cool = addSurgeTank(plant, dc, rxs);
   plant.onPre((dt) => {
     for (const n of [1, 2] as const) {
       const f = n === 1 ? [101, 102, 103, 104] : [141, 142, 143, 144];
       const u = n === 1 ? 'R3001' : 'R3002';
       const c2 = plant.pid(`FIC-30${f[1]}`).pv;
       const feed = plant.pid(`FIC-30${f[0]}`).pv + c2 + plant.pid(`FIC-30${f[2]}`).pv;
-      rxs[n - 1].update(dt, { c2, feed, valve: plant.pid(n === 1 ? 'TIC-30120' : 'TIC-30160').out / 100, pumpOn: dc[n === 1 ? 'P-3001' : 'P-3002'].pv === 1 && dc[n === 1 ? 'P-3011' : 'P-3012'].pv === 1, kill: dc[n === 1 ? 'XV-30110' : 'XV-30150'].pv === 1, h2: plant.pid(`FIC-30${f[3]}`).pv + plant.pid(`FIC-30${n === 1 ? 108 : 148}`).pv });
+      rxs[n - 1].update(dt, { c2, feed, valve: plant.pid(n === 1 ? 'TIC-30120' : 'TIC-30160').out / 100, pumpOn: (dc['P-3004A'].pv === 1 || dc['P-3004B'].pv === 1) && dc[n === 1 ? 'P-3001' : 'P-3002'].pv === 1 && dc[n === 1 ? 'P-3011' : 'P-3012'].pv === 1, kill: dc[n === 1 ? 'XV-30110' : 'XV-30150'].pv === 1, h2: plant.pid(`FIC-30${f[3]}`).pv + plant.pid(`FIC-30${n === 1 ? 108 : 148}`).pv });
       void u;
     }
   });
@@ -143,5 +145,5 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     COCAT: 'Co-catalyst system (containers, V-3015/V-3016, P-3009/P-3010)', R3001: 'Reactor R-3001', R3002: 'Reactor R-3002', INTERM: 'Intermediate treatment (V-3004, P-3005/6/7)',
   };
   for (const k of Object.keys(mods)) plant.units.push({ tag: k, description: desc[k], area: ctx.area, modules: mods[k] });
-  return { rx: rxs };
+  return { rx: rxs, cool };
 }

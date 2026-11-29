@@ -226,13 +226,13 @@ export function controlValveGem(app: App, tag: string, x: number, y: number, opt
   const fail = s('text', { x: 26, y: 15, 'text-anchor': 'middle', class: 'vtxt' }, 'FC');
   const svg = s('svg', { viewBox: '0 0 52 50', width: 52, height: 50 }, stem, dome, fail, body);
   const pos = h('div', { class: 'gpos' });
-  el.append(tagLabel(opts.label ?? 'FCV-102'), h('div', { class: 'gsym' }, svg), pos);
-  el.title = `Control valve ${opts.label ?? 'FCV-102'} (operated by ${tag})`;
+  el.append(tagLabel(opts.label ?? tag), h('div', { class: 'gsym' }, svg), pos);
+  el.title = `Control valve ${opts.label ?? tag} (operated by ${tag})`;
   el.addEventListener('click', () => app.openFaceplate(p.tag));
   return {
     el,
     refresh: () => {
-      const v = opts.pos ? opts.pos() : app.t.process.fcvPos;
+      const v = opts.pos ? opts.pos() : 0;
       pos.textContent = `${fmt(v, 1)} %`;
       body.setAttribute('style', `fill:rgb(${Math.round(200 - 1.6 * v)},${Math.round(200 - 1.6 * v)},${Math.round(200 - 1.6 * v)})`);
     },

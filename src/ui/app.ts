@@ -2,7 +2,6 @@ import { CREDENTIALS } from '../config';
 import { ScenarioEngine } from '../scenarios/engine';
 import { buildCatalyst, type Catalyst } from '../scenarios/catalyst';
 import type { Plant } from '../dcs/plant';
-import { buildTank101, type InitState, type Tank101 } from '../scenarios/tank101';
 import { fmtDateTime, fmtTime } from '../dcs/clock';
 import { AlarmBanner, buildAlarmHelp, buildAlarmList, buildAreaFilter, buildDiagnostics, buildUnitFaceplate } from './alarmUi';
 import { clear, fmt, h, makeStage, s, showMenu, toast } from './dom';
@@ -21,9 +20,7 @@ export type Privilege = 'shelve' | 'areafilter' | 'helpedit' | 'bypass';
 
 export class App {
   readonly root: HTMLElement;
-  t!: Tank101;
   cat!: Catalyst;
-  site: 'TANK101' | 'CATALYST' = 'TANK101';
   role: Role = 'OPERATOR';
   speed = 1;
   paused = false;
@@ -35,7 +32,7 @@ export class App {
   private banner!: AlarmBanner;
   private horn = new Horn();
   private gems: Gem[] = [];
-  private watchTags = new Set<string>(['LI-101', 'FIC-102']);
+  private watchTags = new Set<string>(['LI-30221', 'TI-30130', 'TI-30170']);
 
   private clockEl!: HTMLElement;
   private watchBody!: HTMLElement;
@@ -50,21 +47,21 @@ export class App {
   private tabsEl!: HTMLElement;
   private tabEls = new Map<string, { el: HTMLElement; badge: HTMLElement }>();
   theme: 'silver' | 'night' = 'silver';
-  displayId = 'T101';
+  displayId = 'OVERVIEW';
   private navHistory: string[] = [];
   private navPos = 0;
   private timer: number | null = null;
 
   constructor(container: HTMLElement) {
     this.root = container;
-    this.loadScenario('RUNNING');
+    this.loadScenario();
     this.startLoop();
   }
 
-  get plant(): Plant { return this.site === 'CATALYST' ? this.cat.plant : this.t.plant; }
+  get plant(): Plant { return this.cat.plant; }
   get alarms() { return this.plant.alarms; }
   plantOfUnit(unit?: string): Plant | undefined {
-    return [this.t.plant, this.cat.plant].find((p) => p.units.some((u) => u.tag === unit));
+    return this.cat.plant.units.some((u) => u.tag === unit) ? this.cat.plant : undefined;
   }
 
   /** Supervisor en instructeur hebben de extra privileges (shelving, bypass, area filtering, help bewerken). */
@@ -83,7 +80,7 @@ export class App {
       category: 'INSTRUCTOR',
       area: this.plant.ctx.area,
       node: this.plant.ctx.node,
-      unit: 'TANK101',
+      unit: 'COOLSYS',
       module: 'INSTRUCTOR',
       moduleDesc: 'Instructor station',
       parameter: param,
@@ -121,7 +118,7 @@ export class App {
     this.wm.closeAll();
     this.flags.clear();
     this.scenario = new ScenarioEngine(def);
-    this.t = this.scenario.t;
+    this.cat = this.scenario.t;
     this.plant.user = this.role;
     this.renderShell();
     this.refresh();
@@ -131,18 +128,17 @@ export class App {
   stopScenario(): void {
     this.wm.close('scenario');
     this.scenario = null;
-    this.loadScenario('RUNNING');
+    this.loadScenario();
   }
 
   openScenarioPanel(): void {
     this.wm.open({ key: 'scenario', title: 'Training scenario', view: buildScenarioPanel(this), w: 520 });
   }
 
-  loadScenario(init: InitState): void {
+  loadScenario(): void {
     this.scenario = null;
     this.wm.closeAll();
     this.flags.clear();
-    this.t = buildTank101(init);
     this.cat = buildCatalyst();
     this.cat.plant.user = this.role;
     this.plant.user = this.role;
@@ -183,8 +179,7 @@ export class App {
     const otsBar = h('div', { class: 'ots-bar' },
       h('span', { class: 'ots-lbl' }, 'OPERATOR TRAINING SIMULATOR'),
       h('span', { class: 'ots-spacer' }),
-      h('button', { class: 'ots-btn', onclick: () => this.loadScenario('RUNNING') }, 'Reset: Running'),
-      h('button', { class: 'ots-btn', onclick: () => this.loadScenario('COLD') }, 'Reset: Cold start'),
+      h('button', { class: 'ots-btn', onclick: () => this.loadScenario() }, 'Reset plant'),
       h('button', { class: 'ots-btn', onclick: () => this.openScenarioPanel() }, 'Scenarios'),
       this.instructorBtn, roleSel, speedSel, pauseBtn, this.clockEl);
 
@@ -293,7 +288,7 @@ export class App {
   }
 
   private searchModule(): void {
-    const tag = window.prompt('Open faceplate for module (tag):', 'FIC-102')?.trim().toUpperCase();
+    const tag = window.prompt('Open faceplate for module (tag):', 'FIC-30060')?.trim().toUpperCase();
     if (!tag) return;
     if (this.plant.mod(tag)) this.openFaceplate(tag);
     else toast(`Module ${tag} not found`, 'error');
@@ -311,8 +306,6 @@ export class App {
       this.navHistory = [def.id];
       this.navPos = 0;
     }
-    if (def.site && def.site !== this.site) this.setSite(def.site);
-    else if (!def.site && def.id !== 'OVERVIEW' && this.site !== 'TANK101') this.setSite('TANK101');
     this.displayId = def.id;
     this.graphic?.dispose?.();
     clear(this.graphicHost);
@@ -321,12 +314,6 @@ export class App {
     this.graphicHost.append(this.graphic.el);
     this.flags.add(`opened:display:${def.id}`);
     this.refresh();
-  }
-  private setSite(site: 'TANK101' | 'CATALYST'): void {
-    this.site = site;
-    this.watchTags = new Set(site === 'CATALYST' ? ['LT-30060', 'FIC-30060'] : ['LI-101', 'FIC-102']);
-    this.renderWatchArea();
-    this.instructorDrawer?.replaceWith(this.instructorDrawer = this.buildInstructorDrawer());
   }
   private navUp(): void {
     const d = DISPLAYS.find((x) => x.id === this.displayId);
@@ -369,7 +356,6 @@ export class App {
   }
 
   private buildInstructorDrawer(): HTMLElement {
-    const p = this.t.process;
     const cp = this.cat.process;
     const slider = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, unit = '') => {
       const valLbl = h('span', { class: 'v' }, `${get()}${unit}`);
@@ -394,17 +380,7 @@ export class App {
       return h('label', { class: 'inst-chk' }, cb, ' ', label);
     };
 
-    const aiFaultSel = (tag: 'LI-101' | 'FT-102') => {
-      const ai = this.plant.ai(tag);
-      const sel = h(
-        'select',
-        { onchange: () => { ai.setFault(sel.value as 'NONE' | 'BAD' | 'FROZEN' | 'DRIFT'); this.logInstructor(`${tag} transmitter fault`, sel.value); } },
-        ...(['NONE', 'BAD', 'FROZEN', 'DRIFT'] as const).map((f) => h('option', { value: f, selected: ai.fault === f }, f)),
-      );
-      return h('div', { class: 'kv' }, h('span', { class: 'k' }, `${tag} Transmitter Fault`), sel);
-    };
-
-    if (this.site === 'CATALYST') {
+    {
       const c = this.cat;
       const dc = c.dc;
       const faultSel = (tag: string) => {
@@ -447,33 +423,21 @@ export class App {
               faultSel(i === 0 ? 'TI-30130' : 'TI-30170'),
             ];
           }),
+          h('div', { class: 'watch-head' }, 'Reactor coolant system – surge tank V-3002'),
+          slider('Leak in cooling circuit (m³/h)', 0, 20, 0.5, () => c.cool.process.leak, (v) => (c.cool.process.leak = v)),
+          slider('Polished water availability', 0, 1, 0.05, () => c.cool.process.waterSupply, (v) => (c.cool.process.waterSupply = v)),
+          slider('Nitrogen supply lost', 0, 1, 0.05, () => c.cool.process.n2Loss, (v) => (c.cool.process.n2Loss = v)),
+          chk('LV-30220 stuck full open', () => c.cool.process.lvStuckOpen, (v) => (c.cool.process.lvStuckOpen = v)),
+          chk('I-3007-O make-up level interlock active', () => c.cool.process.i3007, (v) => (c.cool.process.i3007 = v)),
+          chk('XV-30220 Stem Stuck', () => dc['XV-30220'].stuck, (v) => (dc['XV-30220'].stuck = v)),
+          chk('P-3004A Trip / Breaker Open', () => dc['P-3004A'].blockOn, (v) => (dc['P-3004A'].blockOn = v)),
+          chk('P-3004B Trip / Breaker Open', () => dc['P-3004B'].blockOn, (v) => (dc['P-3004B'].blockOn = v)),
+          faultSel('LI-30221'),
           h('div', { class: 'watch-head' }, 'Catalyst feed'),
           faultSel('LT-30060'), faultSel('FT-30060'), faultSel('PT-30010'), faultSel('PT-30044'),
           chk('CTLR1 Primary Network Fail', () => !c.plant.nodes[0].primaryOk, (v) => (c.plant.nodes[0].primaryOk = !v)),
         ));
     }
-    return h(
-      'aside',
-      { class: 'inst-drawer' },
-      h('div', { class: 'watch-head' }, 'INSTRUCTOR STATION – malfunctions'),
-      h(
-        'div',
-        { class: 'inst-body' },
-        slider('Feed Flow to Tank101', 0, 100, 1, () => p.feedFlow, (v) => (p.feedFlow = v), ' GPM'),
-        slider('Suction Filter Plugging', 0, 1, 0.05, () => p.filterPlugging, (v) => (p.filterPlugging = v)),
-        slider('Pump MTR-102 Plugging', 0, 1, 0.05, () => p.pumpPlugging, (v) => (p.pumpPlugging = v)),
-        slider('Pump MTR-102 Wear (speed factor)', 0.3, 1, 0.05, () => p.pumpWear, (v) => (p.pumpWear = v)),
-        slider('Pump Gas / Cavitation', 0.2, 1, 0.05, () => p.gasDegradation, (v) => (p.gasDegradation = v)),
-        slider('FCV-102 Internal Leak', 0, 0.5, 0.02, () => p.fcvLeak, (v) => (p.fcvLeak = v)),
-        chk('FCV-102 Air Supply Failure (Fail Closed)', () => p.fcvAirFail, (v) => (p.fcvAirFail = v)),
-        chk('FCV-102 Stem Stuck', () => p.fcvStuck, (v) => (p.fcvStuck = v)),
-        chk('XV-101 Stem Stuck', () => this.plant.dc('XV-101').stuck, (v) => (this.plant.dc('XV-101').stuck = v)),
-        chk('MTR-102 Motor Trip / Breaker Open', () => this.plant.dc('MTR-102').blockOn, (v) => (this.plant.dc('MTR-102').blockOn = v)),
-        aiFaultSel('LI-101'),
-        aiFaultSel('FT-102'),
-        chk('CTLR1 Primary Network Fail', () => !this.plant.nodes[0].primaryOk, (v) => (this.plant.nodes[0].primaryOk = !v)),
-      ),
-    );
   }
 
   // ---- Window / Navigatie acties ----
@@ -543,7 +507,7 @@ export class App {
       if (!this.paused) {
         const dt = realDt * this.speed;
         const steps = Math.max(1, Math.ceil(dt / 0.1));
-        for (let i = 0; i < steps; i++) { this.t.plant.tick(dt / steps); this.cat.plant.tick(dt / steps); }
+        for (let i = 0; i < steps; i++) this.cat.plant.tick(dt / steps);
       }
       this.refresh();
     }, 100);
