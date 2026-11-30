@@ -366,7 +366,7 @@ export const ZG_STARTUP: ScenarioDef = {
   ,
   penalties: [
     { id: 'hot', text: 'Reactortemperatuur > 90 °C (HI_HI)', points: 20, check: (t) => temp(t, 1) > 90 || temp(t, 2) > 90 },
-    { id: 'noteal', text: 'Catalyst ingespoten zonder voldoende TEAL-voorlading (< 5 kg in de reactor)', points: 15, check: (t) => catOn(t) && (t.rx[0].tealInv < 5 || t.rx[1].tealInv < 5) && t.rx.some((r) => r.catRel !== null && r.catRel > 0.1) },
+    { id: 'noteal', text: 'Catalyst ingespoten zonder voldoende TEAL-voorlading (< 3 kg in de reactor)', points: 15, check: (t) => catOn(t) && (t.rx[0].tealInv < 3 || t.rx[1].tealInv < 3) && t.rx.some((r) => r.catRel !== null && r.catRel > 0.1) },
     { id: 'noh2', text: 'Catalyst ingespoten zonder waterstof in de reactor (fouling-risico)', points: 15, check: (t) => catOn(t) && (gcH2(t, 1) < 0.003 || gcH2(t, 2) < 0.003) },
     { id: 'c2hi', text: 'Te veel ethyleen opgebouwd vóór de catalyst (> 9 mol% werkelijk)', points: 10, check: (t) => t.rx.some((r) => r.c2Mol > 9) },
     { id: 'c2lo', text: 'Ethyleenconcentratie < 1,0 mol% terwijl er catalyst in de reactor is', points: 10, check: (t) => t.rx.some((r) => (r.catRel ?? 0) > 0.2 && r.c2Mol < 1.0 && r.act > 0.5 && r.tealInv > 5 && r.rp > 1) },

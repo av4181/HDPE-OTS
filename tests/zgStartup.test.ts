@@ -89,8 +89,8 @@ describe('Opstartscenario Ziegler monomodaal', () => {
     expect(e.current).toBe(0);
   });
   it('ervaren operator voltooit de opstart in volgorde zonder straffen', () => {
-    const { e, done } = expertRun(15);
-    console.log(JSON.stringify(done));
+    const { e, done, c } = expertRun(15);
+    console.log(JSON.stringify(done), JSON.stringify([...e.penaltyHits.entries()]), c.rx.map((r) => r.tealInv.toFixed(1)).join('/'));
     console.log(e.debrief().slice(0, 4).join('\n'), 'pen', [...e.penaltyHits.keys()].join(','), 'cur', e.def.guide!.steps[e.current]?.id);
     expect(e.penaltyHits.size).toBe(0);
     expect(e.current).toBeGreaterThanOrEqual(e.results.length - 5);

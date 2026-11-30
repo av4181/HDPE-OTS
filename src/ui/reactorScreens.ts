@@ -67,56 +67,66 @@ const detail = (n: 1 | 2): DisplayDef => {
   return {
     id: `REACT${n}`, nav: `R-300${n}`, title: `Reactor R-300${n} – detail`, revisions: ['REV.2  29-11-26'], unit: n === 1 ? 'R3001' : 'R3002', level: 3, parent: 'REACT',
     build(app) {
-      const W = 1440, H = 960;
+      const W = 1440, H = 1100;
       const { outer, stage } = makeStage(W, H);
       const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
       const gems: import('./gems').Gem[] = [];
       const k = flowKit(app, svg, stage, gems);
       const add = k.add;
-      const L = 540, T0 = 200, RW = 330, RH = 380, R = L + RW, B = T0 + RH, mx = L + RW / 2;
-      svg.append(
-        s('rect', { x: L, y: T0, width: RW, height: RH, rx: 60, class: 'rx-outer' }), s('rect', { x: L + 28, y: T0 + 28, width: RW - 56, height: RH - 56, rx: 40, class: 'rx-inner' }),
-        s('rect', { x: L, y: T0 + 90, width: 28, height: 200, class: 'jacket' }), s('rect', { x: R - 28, y: T0 + 90, width: 28, height: 200, class: 'jacket' }),
-        lab(mx, T0 + 195, `R-300${n}`, 'glabel b', 'middle'), lab(mx, T0 + 215, 'loop reactor', 'glabel dim', 'middle'),
-        lab(L + 36, T0 + 70, 'cooling jacket', 'glabel dim'),
-      );
-      // ---- voeding: totaal van de feed header, katalysator, co-katalysator ----
-      k.connector(24, 340, 'Feed header (all feeds)', `RXF${n}`);
-      k.line('hc', [60, 348, L, 348], [], { arr: true });
-      k.connector(24, 440, 'From catalyst feed', 'CAT');
-      k.line('cat', [60, 448, L, 448], [{ tag: t.cat, x: 300, y: 448 }], { arr: true });
-      k.connector(24, 540, 'From co-catalyst system', 'COCAT');
-      k.line('cat', [60, 548, L, 548], [], { arr: true });
-      add(aiGem(app, t.cocat === 'FIC-30080' ? 'FT-30080' : 'FT-30081', 150, 560));
-      // ---- koelmantel ----
-      k.connector(24, 640, 'Coolant supply from cooling system', 'COOL');
-      k.line('pw', [60, 648, L + 14, 648, L + 14, T0 + 290], [], { arr: true });
-      k.line('pw', [R - 14, T0 + 90, R - 14, T0 + 50, 1020, T0 + 50], [], { arr: true });
-      k.connector(1030, T0 + 42, 'Coolant return to cooling system', 'COOL');
-      add(aiGem(app, n === 1 ? 'TI-30121' : 'TI-30161', 150, 660)); add(aiGem(app, n === 1 ? 'TI-30122' : 'TI-30162', 1040, T0 + 38));
-      // ---- circulatiepomp onderaan de lus, drain eronder ----
-      k.pump(t.pump, mx, B);
-      k.line('hc', [mx, B + 18, mx, B + 80, 960, B + 80], [{ tag: n === 1 ? 'UZV-30131' : 'UZV-30171', x: 800, y: B + 80 }], { arr: true });
-      svg.append(lab(970, B + 85, 'Rx drain', 'glabel dim'));
-      // ---- productuitgang ----
-      k.line('hc', [R, T0 + 20, 1000, T0 + 20, 1000, 90, 1180, 90], [{ tag: n === 1 ? 'UZV-30313' : 'UZV-30314', x: 1000, y: 150 }], { arr: true });
-      k.connector(1190, 82, n === 1 ? 'To Intermediate Treatment' : 'To Degassing', n === 1 ? 'INTERM' : 'DEGAS');
-      // ---- CO kill gas ----
-      k.connector(mx - 17, 20, 'CO kill gas header', undefined, 'r');
-      k.line('gas', [mx, 36, mx, T0], [{ tag: n === 1 ? 'XV-30110' : 'XV-30150', x: mx, y: 120 }], { arr: true });
-      // ---- instrumenten en regelaars ----
-      t.ti.forEach((tag, i) => add(aiGem(app, tag, 880, 300 + i * 46)));
-      add(aiGem(app, n === 1 ? 'DI-30131' : 'DI-30161', 880, 490)); add(aiGem(app, n === 1 ? 'PI-30341' : 'PI-30342', 880, 536)); add(aiGem(app, n === 1 ? 'FI-30341' : 'FI-30342', 880, 582));
-      add(pidGem(app, t.tic, 1040, 330)); add(pidGem(app, t.pic, 1040, 410)); add(pidGem(app, n === 1 ? 'DIC-30131' : 'DIC-30161', 1040, 490));
-      svg.append(lab(1040, 322, `${t.tic}: master of jacket supply TIC`, 'glabel dim'));
-      add(aiGem(app, t.prod, 1250, 200));
-      svg.append(lab(1250, 262, 'Product properties', 'glabel b'));
-      ['MI pred', 'MI lab', 'Dens pred', 'Dens lab'].forEach((l, i) => { svg.append(lab(1250, 292 + i * 50, l, 'glabel dim')); add(aiGem(app, t.qi[i], 1250, 296 + i * 50)); });
+      // ---- reactor: vier gescheiden benen (L1 omhoog, L2 omlaag, L3 omhoog, L4 omlaag) ----
+      const LX = [380, 560, 740, 920], YT = 170, YE = 520, YB = 640, PW = 40;
+      const D = `M${LX[0]} ${YB} L${LX[0]} ${YT} L${LX[1]} ${YT} L${LX[1]} ${YE} L${LX[2]} ${YE} L${LX[2]} ${YT} L${LX[3]} ${YT} L${LX[3]} ${YB} L${LX[0]} ${YB}`;
+      const stroke = (w: number, col: string): SVGElement => s('path', { d: D, style: `fill:none;stroke:${col};stroke-width:${w}px;stroke-linejoin:round;stroke-linecap:butt` });
+      // koelmantels (rond de benen, y 250-440)
+      svg.append(stroke(PW + 4, '#5d7390'), stroke(PW, '#b6c7d8'));
+      LX.forEach((x) => svg.append(s('rect', { x: x - 38, y: 250, width: 76, height: 190, rx: 4, class: 'jacket', style: 'fill-opacity:.8' })));
+      LX.forEach((x, i) => svg.append(lab(x, YT - 40, `Leg ${i + 1}`, 'glabel b', 'middle')));
+      svg.append(lab(470, YT + 70, 'top elbow 1', 'glabel dim', 'middle'), lab(830, YT + 70, 'top elbow 2', 'glabel dim', 'middle'),
+        lab(650, YE - 22, 'bottom elbow', 'glabel dim', 'middle'), lab(650, 345, `R-300${n}`, 'glabel b', 'middle'), lab(650, 365, 'loop reactor', 'glabel dim', 'middle'),
+        lab(LX[0] - 38, 244, 'cooling jacket', 'glabel dim'));
+      // ---- voeding links: kill gas, feed header, katalysator, co-katalysator ----
+      k.connector(24, 196, 'CO kill gas header', undefined, 'r');
+      k.line('gas', [60, 204, LX[0] - PW / 2, 204], [{ tag: n === 1 ? 'XV-30110' : 'XV-30150', x: 200, y: 204 }], { arr: true });
+      k.connector(24, 456, 'Feed header (all feeds)', `RXF${n}`);
+      k.line('hc', [60, 464, LX[0] - PW / 2, 464], [], { arr: true });
+      k.connector(24, 526, 'From catalyst feed', 'CAT');
+      k.line('cat', [60, 534, LX[0] - PW / 2, 534], [{ tag: t.cat, x: 220, y: 534 }], { arr: true });
+      k.connector(24, 596, 'From co-catalyst system', 'COCAT');
+      k.line('cat', [60, 604, LX[0] - PW / 2, 604], [], { arr: true });
+      add(aiGem(app, t.cocat === 'FIC-30080' ? 'FT-30080' : 'FT-30081', 100, 616));
+      // ---- koelwater: toevoer onder, serieschakeling L1->L2 en L4->L3, retour via het midden naar boven ----
+      k.connector(24, 772, 'Coolant supply from cooling system', 'COOL');
+      k.line('pw', [60, 780, 450, 780, 450, 430, LX[0] + 38, 430], [], { arr: true });
+      k.line('pw', [450, 780, 1040, 780, 1040, 430, LX[3] - 38 + 76, 430], [], { arr: true });
+      k.line('pw', [LX[0] + 38, 270, LX[1] - 38, 270], [], { arr: true });
+      k.line('pw', [LX[3] - 38, 270, LX[2] + 38, 270], [], { arr: true });
+      k.line('pw', [LX[1] + 38, 430, 650, 430, 650, 60, 1180, 60], [], { arr: true });
+      k.line('pw', [LX[2] - 38, 430, 650, 430], [], { arr: false });
+      k.connector(1190, 52, 'Coolant return to cooling system', 'COOL');
+      add(aiGem(app, n === 1 ? 'TI-30121' : 'TI-30161', 100, 792)); add(aiGem(app, n === 1 ? 'TI-30122' : 'TI-30162', 1000, 68));
+      // ---- circulatiepomp in de retourleiding onder, drain naar rechts ----
+      k.pump(t.pump, 650, YB);
+      k.line('hc', [760, YB + 34, 760, 720, 1180, 720], [{ tag: n === 1 ? 'UZV-30131' : 'UZV-30171', x: 860, y: 720 }], { arr: true });
+      k.connector(1190, 712, 'Rx drain', undefined);
+      // ---- productuitgang op de top van been 4 ----
+      k.line('hc', [LX[3] + PW / 2, 330, 1180, 330], [{ tag: n === 1 ? 'UZV-30313' : 'UZV-30314', x: 1070, y: 330 }], { arr: true });
+      k.connector(1190, 322, n === 1 ? 'To Intermediate Treatment' : 'To Degassing', n === 1 ? 'INTERM' : 'DEGAS');
+      // ---- temperaturen op hun fysieke plaats ----
+      const ti4 = n === 1 ? 'TI-30126' : 'TI-30166';
+      add(aiGem(app, t.ti[0], 415, 96)); add(aiGem(app, t.ti[1], 775, 96));
+      add(aiGem(app, t.ti[2], 595, YE + 46)); add(aiGem(app, ti4, 960, YB + 14));
+      // ---- regelaars en overige instrumenten rechts ----
+      add(pidGem(app, t.tic, 1100, 400)); add(pidGem(app, t.pic, 1100, 490)); add(pidGem(app, n === 1 ? 'DIC-30131' : 'DIC-30161', 1100, 580));
+      svg.append(lab(1100, 392, 'TIC master of jacket supply', 'glabel dim'));
+      add(aiGem(app, n === 1 ? 'DI-30131' : 'DI-30161', 1290, 704)); add(aiGem(app, n === 1 ? 'PI-30341' : 'PI-30342', 1290, 748)); add(aiGem(app, n === 1 ? 'FI-30341' : 'FI-30342', 1290, 792));
+      add(aiGem(app, t.prod, 1290, 410));
+      svg.append(lab(1290, 400, 'Product properties', 'glabel b'));
+      ['MI pred', 'MI lab', 'Dens pred', 'Dens lab'].forEach((l, i) => { svg.append(lab(1290, 478 + i * 50, l, 'glabel dim')); add(aiGem(app, t.qi[i], 1290, 482 + i * 50)); });
       k.legend(); k.badge(3);
       const paths = [...t.ti.slice(0, 1), t.pic, t.hsr, t.c2].flatMap((m) => penPaths(app, m));
       const chart = new TrendChart(app, paths, { axes: true, height: 150, span: 600 });
       const tr = h('div', { class: 'rx-trend' }, h('div', { class: 'trend-title' }, `R-300${n} – temperature, pressure and feed flows`), chart.el);
-      tr.style.cssText = 'position:absolute;left:330px;top:740px;width:1090px;';
+      tr.style.cssText = 'position:absolute;left:330px;top:850px;width:1090px;';
       stage.append(tr);
       stage.prepend(svg);
       return { el: outer, gems, update: () => chart.draw(), dispose: () => chart.dispose() };
@@ -201,9 +211,10 @@ export const intermDisplay: DisplayDef = {
       // S-3004 flash slurry sampler
       s('rect', { x: 910, y: 610, width: 60, height: 50, rx: 8, class: 'vessel' }), lab2(980, 640, 'S-3004'),
       // dubbele pompen P-3006 → P-3007 (in serie)
-      lab(20, 905, 'Intermediate treatment (bimodal case only): R-3001 slurry is treated in V-3004 before it is fed to R-3002', 'glabel b'),
+      lab(20, 22, 'Intermediate treatment (bimodal): V-3004 → R-3002', 'glabel b'),
     );
-    add(selectorGem(app, 'HS-30500', 1100, 520, ['In service', 'OOS']));
+    { const nl = s('text', { x: 1000, y: 385, class: 'glabel navlink', 'text-anchor': 'middle' }, 'T-3001 analysis & detail ►'); nl.addEventListener('click', () => app.showDisplay('T3001')); svg.append(nl); }
+    add(selectorGem(app, 'HS-30500', 1160, 680, ['In service', 'OOS']));
     // hydrocycloon S-3005: slurry van R-3001 → S-3005; overloop via pomp P-3005 terug naar R-3001; onderloop naar V-3004
     k.connector(20, 102, 'From R-3001', 'REACT1', 'r');
     k.line('hc', [54, 110, 215, 110], [{ tag: 'XV-30511', x: 170, y: 110 }], { arr: true });
@@ -218,6 +229,9 @@ export const intermDisplay: DisplayDef = {
     k.line('sol', [54, 270, 540, 270], [{ tag: 'FIC-30284', cv: 'FIC-30284', l: 'FCV-30284', x: 300, y: 270 }], { arr: true }); k.connector(20, 262, 'HSR from P-5001A/B (PFD 302)', undefined, 'r');
     k.line('cat', [54, 370, 540, 370], [{ tag: 'FIC-30286', cv: 'FIC-30286', l: 'FCV-30286', x: 300, y: 370 }], { arr: true }); k.connector(20, 362, 'Additive', undefined, 'r');
     add(pidGem(app, 'FIC-30284', 90, 290)); add(pidGem(app, 'FIC-30286', 90, 400));
+    // S-3004 flash slurry sampler (PFD 305): aftakking uit V-3004 + kill gas (CO)
+    k.line('hc', [680, 480, 940, 480, 940, 610], [], { arr: true });
+    k.line('gas', [1060, 545, 940, 545], [], { arr: true }); k.connector(1066, 537, 'Kill gas (CO bottles)', 'KILL', 'l');
     // roerwerk M-3004
     add(motorGem(app, 'M-3004', 720, 250));
     // V-3004 jacket: VLS

@@ -38,7 +38,7 @@ export const catalystDisplay: DisplayDef = {
       s('path', { d: `M ${cx - 24} ${bottom - 6} L ${cx - 24} ${bottom - 18} M ${cx + 24} ${bottom - 6} L ${cx + 24} ${bottom - 18}`, stroke: '#1b2a4a', 'stroke-width': 3, fill: 'none' }));
     svg.append(
       // --- Ziegler: dagtank V-3005 + charge pot ---
-      lab(20, 44, 'Zg cat drums (X-3001A/B tumbler)', 'glabel'), pipe('M 20 52 L 310 52 L 310 66'),
+      lab(20, 44, 'Zg cat drum via X-3001A/B tumbler and transfer pot', 'glabel'), pipe('M 20 52 L 310 52 L 310 66'),
       V(270, 66, 80, 110), fZg, agit(310, 66, 150), lab(358, 78, 'V-3005 Zg day tank', 'glabel b'),
       pipe('M 310 176 L 310 312'),
       V(290, 312, 40, 68), potZ, lab(300, 306, 'Zg charge pot', 'glabel', 'end'),
@@ -46,7 +46,7 @@ export const catalystDisplay: DisplayDef = {
       pipe('M 310 380 L 310 400 L 446 400'), lab(452, 404, 'S-3003'),
       pipe('M 310 400 L 310 510 L 700 510 L 700 560'),
       // --- Chroom: dagtank V-3007 + charge pot ---
-      lab(700, 44, 'Cr cat drums', 'glabel'), pipe('M 790 52 L 620 52 L 620 66'),
+      lab(640, 44, 'Cr tote bins V-2003A to F', 'glabel'), pipe('M 790 52 L 620 52 L 620 66'),
       V(580, 66, 80, 110), fCr, lab(668, 78, 'V-3007 Cr day tank', 'glabel b'),
       pipe('M 620 176 L 620 312'),
       V(600, 312, 40, 68), potC, lab(610, 306, 'Cr charge pot', 'glabel', 'end'),
@@ -62,7 +62,7 @@ export const catalystDisplay: DisplayDef = {
       pipe('M 700 710 L 700 760'), lab(812, 750, 'dump to S-3003'),
       // --- slurry naar V-3010 ---
       pipe('M 740 670 L 1000 670'),
-      V(1000, 560, 60, 140), f10, lab(1030, 552, 'V-3010', 'glabel b', 'middle'),
+      V(1000, 560, 60, 140), f10, lab(1030, 552, 'V-3010 buffer pot', 'glabel b', 'middle'),
       pipe('M 1030 700 L 1030 740 L 1085 740'), pipe('M 1030 740 L 1030 690'),
       pipe('M 1190 690 L 1230 690'), pipe('M 1190 765 L 1230 765'), lab(1340, 694, 'To R-3001'), lab(1340, 769, 'To R-3002'),
       // --- LIR verdunning ---

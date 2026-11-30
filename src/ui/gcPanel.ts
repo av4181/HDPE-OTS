@@ -79,3 +79,28 @@ export function withGcPanel(base: DisplayDef): DisplayDef {
     } };
   }, { left: 600, top: 700, width: 800 });
 }
+
+/** Bediening van een filter-wisselsequentie (SEQ-5001 HP-filters S-4001A/B, SEQ-5012 LP guard filters S-4012A/B) */
+export function withFilterPanel(base: DisplayDef, idx: 0 | 1, pos: { left: number; top: number; width: number }): DisplayDef {
+  return overlay(base, (app) => {
+    const f = app.cat.filters[idx];
+    const st = h('span', { class: 'sq-st' }), step = h('div', { class: 'sq-step' }), info = h('div', { class: 'sq-info' });
+    const run = (c: string) => () => { const r = f.seq.run(c); if (!r.ok) toast(r.reason ?? 'Command refused', 'error'); app.flag(`em:${f.seq.tag}:${c}`); };
+    const el = h('div', { class: 'sq-panel' }, h('div', { class: 'sq-title' }, `${f.name} filter changeover – ${f.seq.tag}`),
+      h('div', { class: 'sq-row' }, h('div', { class: 'sq-h' }, h('b', null, f.seq.tag), st), step, info,
+        h('div', { class: 'gd-btns' },
+          h('button', { class: 'ots-btn accent', onclick: run('SWITCH') }, 'SWITCH duty filter'),
+          h('button', { class: 'ots-btn', onclick: run('START') }, 'START (A in line)'),
+          h('button', { class: 'ots-btn', onclick: run('STOP') }, 'STOP'),
+          h('button', { class: 'ots-btn', onclick: () => app.openFaceplate(f.seq.tag) }, 'Faceplate'))));
+    return { el, refresh: () => {
+      const s = f.seq;
+      const inLine = app.plant.dc(f.tags.inl[f.duty]).pv === 1;
+      st.textContent = s.state === 'Running' ? 'RUNNING' : s.state === 'Failed' ? 'FAILED' : inLine ? 'IN SERVICE' : 'IDLE';
+      st.className = `sq-st ${s.state === 'Failed' ? 'bad' : s.state === 'Running' || inLine ? 'on' : ''}`;
+      const lab = s.stepLabels[Math.min(s.stepIndex, s.stepLabels.length - 1)]?.label ?? '';
+      step.textContent = s.state === 'Running' ? `Step ${s.stepIndex + 1}: ${lab}` : s.state === 'Failed' ? `Failed: ${s.errorText}` : inLine ? 'Duty filter in line – no changeover running' : 'No filter in line';
+      info.textContent = `Duty filter: ${f.duty ? 'B' : 'A'} · dP A ${app.plant.ai(f.tags.pdi[0]).pv.toFixed(2)} / B ${app.plant.ai(f.tags.pdi[1]).pv.toFixed(2)} bar (warning at 0.45) – SWITCH when dP rises`;
+    } };
+  }, pos);
+}

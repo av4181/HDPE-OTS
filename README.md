@@ -186,3 +186,20 @@ Opmerkingen
 
 ### v0.16.2 (v21)
 - Koude opstart: reactoren starten op ±80 °C (niet meer op 85), alarmgrenzen volgen de monomodale eindtemperatuur (HI 87 / HI_HI 90), geen LO-alarmen op gesloten voedingen en GC-C2; SAS A/B staan uit tot stap E ("Degasser: SAS A en SAS B starten").
+
+## v0.17 (v22) – displayverbeteringen
+- **REACT1/REACT2**: vier gescheiden benen met eigen aansluitingen (kill gas, voeding, katalysator, co-katalysator links; productafname rechts; koelmiddel onder).
+- **RX COOLING**: zonder reactortekening; uitgaande stromen rechts, inkomende links.
+- **Nieuwe schermen**: KILL (kill gas), T3001 (analysedata, via link vanaf INTERM), PK5001 (compressor), GEAR (tandwielpomp + zeefwisselaar), PELLET (pelletizer), LPSR (V-5005).
+- **Scenario `IMT-STARTUP`** (21 stappen, fasen A–E) met eigen procesmodel en strafpunten.
+- **V-4002A/B**: niveaumeting; **V-4003**: brede top, conische overgangen, schotkleppen (RF-4001A, RF-4060).
+- **Filtersequenties** SEQ-5001 (HPSR, S-4001A/B) en SEQ-5012 (LPSR, S-4012A/B): START / SWITCH / STOP met vervuilingsmodel en PDI-alarmen; paneel in de HPSR- en SFL-schermen.
+- **Poederransport (PFH)**: tags uit de docx; **EXTR**: nieuwe aandrijflijn M-6006 met poorten naar GEAR en PELLET.
+- Beperkingen: LPSEP is alleen uitgespreid (niet herontworpen); IMT/T-3001/PK-5001/GEAR/PELLET zijn gereconstrueerd uit taglijsten.
+
+### v0.17.1 (v23) – L2-schermen gecontroleerd tegen PFD 301/302/303/305/401/501
+- **RX COOLING (PFD 303)**: de hete retour komt in de aanzuigleiding en V-3002 hangt als T-stuk aan diezelfde leiding; overlappende labels en gems verplaatst.
+- **HYDROCYCLONES (PFD 303)**: beide S-3001A/B krijgen slurry uit R-3002 en recycleren naar R-3002; slurry-bypass naar de verwarmers; stoom komt van J-3001 (VLS), condensaat als LSC.
+- **INTERMEDIATE (PFD 305)**: S-3004 flash slurry sampler aangesloten op V-3004 met kill gas (CO).
+- **SOLVENT RECOVERY (PFD 501)**: E-5009 is nu de reboiler van T-5002 (vloeistof uit de bodem, damp terug).
+- **CATALYST FEED (PFD 301)**: labels X-3001A/B-tumbler, Cr-tote-bins V-2003A–F en buffer pot.

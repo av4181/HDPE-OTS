@@ -1,4 +1,4 @@
-import { port, V, CO, HX, T, Z, XS as xs, ai, pic, mot, sel, type Item, type Sketch } from '../sketch';
+import { port, V, CO, HX, T, Z, XS as xs, ai, pic, mot, sel, xv, type Item, type Sketch } from '../sketch';
 import { ln, shiftY } from '../flow';
 
 /** SAS: HP-separator V-4001 (flash) en de twee discharge vessels V-4002A/B (HP → LP) met sequentiepaneel. Alle kleppen staan op hun leiding. */
@@ -29,10 +29,11 @@ export const sasScreen: Sketch = {
     ...ln('pow', [470, 420, 470, 540, 530, 540, 530, 590], [{ tag: 'KSV-40111', x: 470, y: 452 }, { tag: 'UZV-40107A', x: 470, y: 505 }], { arr: true }),
     ...ln('pow', [590, 420, 590, 540, 530, 540], [{ tag: 'KSV-40112', x: 590, y: 452 }, { tag: 'UZV-40107B', x: 590, y: 505 }]),
     port(496, 596, 'To degasser V-4003', 'r', 'DEGAS'),
+    ai('LAL-40009', 240, 480, 'V-4002A low level'), ai('LAH-40007', 240, 515, 'V-4002A high level'), ai('LAL-40013', 760, 480, 'V-4002B low level'), ai('LAH-40011', 760, 515, 'V-4002B high level'),
     ai('PIT-40101A', 240, 410, 'SAS A pressure'), ai('LI-40111A', 240, 440, 'SAS A fill'), ai('PIT-40101B', 700, 420, 'SAS B pressure'), ai('LI-40111B', 700, 450, 'SAS B fill'),
     // gemeenschappelijke instrumenten van de V-4002A/B-sluisvaten
     Z(10, 640, 400, 110, 'V-4002A/B common'), sel('HS-40012', 20, 664, 'V-4002 selection'),
-    ai('PI-40002', 130, 664), ai('PI-40005', 215, 664), ai('LI-40008', 130, 700), ai('LI-40012', 215, 700),
+    ai('PI-40002', 130, 664), ai('PI-40005', 215, 664), ai('LI-40008', 130, 700, 'V-4002A level'), ai('LI-40012', 215, 700, 'V-4002B level'), xv('XV-40008', 300, 664, false, 'V-4002A fill/empty'), xv('XV-40009', 340, 664, false, 'V-4002B fill/empty'), ai('SEQ-4050', 215, 730, 'Flake storage sequence status'),
   ], 40),
 };
 
@@ -41,12 +42,12 @@ export const degasScreen: Sketch = {
   id: 'DEGAS', nav: 'DEGASSING', title: 'Degassing – degasser V-4003, degasser filter S-4011, rotary valve Q-4001', unit: 'DEGAS', w: 1100, h: 700, level: 2, parent: 'OVERVIEW',
   items: shiftY([
     Z(8, 62, 140, 150, 'Gas analysis'), ai('QI-40140B', 30, 88, 'H2'), ai('QI-40140E', 30, 112, 'C2='), ai('QI-40140F', 30, 136, 'C4='), ai('QI-40140H', 30, 160, 'C6='),
-    V(400, 120, 130, 220, 'V-4003 Degasser', 'drum'),
+    V(380, 110, 170, 250, 'V-4003 Degasser', 'deg'),
     // poederingangen bovenaan
     port(380, 36, 'Powder from V-4002A/B (SAS)', 'r', 'SAS'), ...ln('pow', [397, 52, 397, 120], [], { arr: true }),
     port(480, 36, 'Cyclone solids S-4009 / S-4001A/B', 'r', 'SAS'), ...ln('pow', [497, 52, 497, 120], [], { arr: true }),
-    port(190, 232, 'Depress gas from V-4002A/B', 'r', 'SAS'), ...ln('gas', [224, 240, 400, 240], [], { arr: true }),
-    port(190, 168, 'Flasher S-4003 outlet', 'r', 'SFL'), ...ln('hc', [224, 176, 400, 176], [], { arr: true }),
+    port(190, 232, 'Depress gas from V-4002A/B', 'r', 'SAS'), ...ln('gas', [224, 240, 382, 240], [], { arr: true }),
+    port(190, 168, 'Flasher S-4003 outlet', 'r', 'SFL'), ...ln('hc', [224, 176, 380, 176], [], { arr: true }),
     // overhead: UZV-40031 en PCV-40068 naar degasser filter S-4011, daarna LPSR guard filters S-4012A/B
     ...ln('gas', [530, 150, 640, 150, 640, 100, 760, 100, 760, 140], [{ tag: 'UZV-40031', x: 585, y: 150 }, { tag: 'PIC-40068', cv: 'PIC-40068', l: 'PCV-40068', x: 700, y: 100 }]),
     pic('PIC-40068', 620, 8, 'Degasser pressure control'),
@@ -54,7 +55,7 @@ export const degasScreen: Sketch = {
     ...ln('gas', [760, 200, 760, 270, 900, 270], [], { arr: true }), port(906, 262, 'To LPSR guard filters S-4012A/B', 'r', 'SFL'),
     ai('PIT-40068', 548, 190, 'Degasser pressure'), ai('TI-40023', 548, 225), ai('LB-40021', 548, 260), ai('LB-40022', 548, 290), ai('QI-40030', 548, 320, 'Resin residual hydrocarbons'),
     // N2: sweep (E-5010) en purge onderin (V4003N2, MN)
-    port(30, 292, 'N2 sweep gas (E-5010, PFD 502)', 'r', 'LPSRC'), ...ln('n2', [64, 300, 400, 300], [{ tag: 'FIC-40026', cv: 'FIC-40026', l: 'FCV-40026', x: 230, y: 300 }], { arr: true }),
+    port(30, 292, 'N2 sweep gas (E-5010, PFD 502)', 'r', 'LPSRC'), ...ln('n2', [64, 300, 412, 300], [{ tag: 'FIC-40026', cv: 'FIC-40026', l: 'FCV-40026', x: 230, y: 300 }], { arr: true }),
     pic('FIC-40026', 250, 238, 'N2 sweep flow'),
     port(30, 372, 'N2 purge (MN)  V4003N2', 'r'), ...ln('n2', [64, 380, 440, 380, 440, 330], [{ tag: 'FIC-40027', cv: 'FIC-40027', l: 'FCV-40027', x: 230, y: 380 }], { arr: true }),
     pic('FIC-40027', 120, 408, 'N2 purge flow'),
@@ -63,18 +64,19 @@ export const degasScreen: Sketch = {
     pic('PIC-40070', 760, 396, 'Degasser jacket steam pressure'),
     ...ln('ste', [545, 330, 545, 430, 700, 430], [], { arr: true }), port(706, 422, 'LSC (steam condensate)', 'r'),
     // poederuitvoer: Q-4001 roterende klep (LCV-40005) naar het poederconveying-pakket; recycle via Q-4006
-    ...ln('pow', [465, 340, 465, 440, 720, 440], [{ tag: 'LIC-40020', cv: 'LIC-40020', l: 'LCV-40005 / Q-4001', x: 465, y: 390 }], { arr: true }),
-    pic('LIC-40020', 300, 440, 'Degasser level'), port(726, 432, 'To powder conveying (Q-4004, PK-4001)', 'r', 'PFH'),
-    port(190, 124, 'Recycle from Q-4006 (start-up only)', 'r', 'PFH'), ...ln('pow', [224, 132, 400, 132], [], { arr: true }),
+    ...ln('pow', [465, 360, 465, 480, 720, 480], [{ tag: 'LIC-40020', cv: 'LIC-40020', l: 'LCV-40005', x: 465, y: 440 }], { arr: true }), xs(465, 385, 'RF-4001A'), mot('HS-40006', 500, 366, 'RF-4001A / Q-4001 drive'),
+    xs(620, 480, 'RF-4060'), mot('HS-40060', 590, 505, 'RF-4060 drive'),
+    pic('LIC-40020', 300, 460, 'Degasser level'), port(726, 472, 'To powder conveying (Q-4004, PK-4001)', 'r', 'PFH'),
+    port(190, 124, 'Recycle from Q-4006 (start-up only)', 'r', 'PFH'), ...ln('pow', [224, 132, 380, 132], [], { arr: true }),
   ], 30),
 };
 
 /** Powder conveying package PK-4001 (PFD 401): Q-4001/Q-4004 roterende kleppen, S-4008 lekfilter, retour-N2 via S-4005A/B, E-4002, C-4001A/B, E-4001 en diverter DV-4001. */
 export const pfhScreen: Sketch = {
-  id: 'PFH', nav: 'POWDER CONVEYING', title: 'Powder conveying PK-4001 – Q-4001, Q-4004, compressors C-4001A/B, diverter DV-4001', unit: 'DEGAS', w: 1000, h: 780, level: 2, parent: 'DEGAS',
+  id: 'PFH', nav: 'POWDER CONVEYING', title: 'Powder conveying PK-4001 – Q-4001, Q-4004, compressors C-4001A/B, diverter DV-4001', unit: 'DEGAS', w: 1000, h: 900, level: 2, parent: 'DEGAS',
   items: shiftY([
     port(40, 92, 'Powder from degasser V-4003 (Q-4001)', 'r', 'DEGAS'), ...ln('pow', [74, 100, 400, 100, 400, 150], [], { arr: true }),
-    xs(400, 170, 'Q-4001'), mot('HS-40006', 460, 150), pic('SIC-40006', 540, 150),
+    xs(400, 170, 'Q-4001'), mot('HS-40006', 460, 150), pic('SIC-40006', 250, 150),
     ...ln('pow', [400, 190, 400, 250], []), xs(400, 270, 'Q-4004'),
     // S-4008 rotary-valve leakage filter
     ...ln('gas', [385, 270, 270, 270, 270, 330], []), V(250, 330, 40, 60, 'S-4008', 'tank'), pic('PIC-40090', 60, 215, 'S-4008 pressure'),
@@ -98,6 +100,15 @@ export const pfhScreen: Sketch = {
     HX(540, 640, 'E-4001'), ...ln('n2', [556, 640, 720, 640, 720, 440], [{ tag: 'PIC-40082', cv: 'PIC-40082', l: 'PCV-40082A', x: 640, y: 640 }], { arr: true }),
     mot('HS-40001', 330, 510), mot('HS-40004', 330, 735), pic('SIC-40001', 540, 505), pic('SIC-40004', 540, 735),
     pic('PIC-40082', 870, 690), pic('PIC-40012', 760, 690), pic('PIC-40034', 760, 560), pic('FIC-40020', 870, 560),
+    // opstartcontroles powder conveying (OG start-up powder conveying system)
+    Z(600, 60, 380, 300, 'Rotary valves, compressors and system pressures'),
+    ai('FIA-40110A', 610, 100, 'Q-4001 N2 seal purge'), ai('FIA-40110B', 700, 100, 'Q-4004 N2 seal purge'), ai('TISA-40110A', 790, 100, 'Q-4001 rotary valve temperature'), ai('TISA-40110B', 880, 100, 'Q-4004 rotary valve temperature'),
+    ai('TISA-40111A', 610, 140, 'Q-4001 rotary valve temperature 2'), ai('TISA-40111B', 700, 140, 'Q-4004 rotary valve temperature 2'), ai('PDIA-40113', 790, 140, 'C-4001A differential pressure'), ai('PDIA-40109', 880, 140, 'C-4001B differential pressure'),
+    ai('PISA-40114', 610, 180, 'C-4001A discharge pressure'), ai('PIS-40100', 700, 180, 'C-4001B discharge pressure'), ai('SIQ-4001', 790, 180, 'Q-4001 speed / degasser level'),
+    pic('PV-40181', 610, 225, 'Compressor discharge to flare (6.5 kPa)'), pic('PV-40182', 745, 225, 'N2 to compressor discharge (6 kPa)'), pic('PV-40183', 880, 225, 'Vent to atmosphere (7 kPa)'),
+    Z(20, 790, 960, 90, 'Analysers, blowback and destination silo'),
+    ai('QIZA-40080', 40, 830, 'Compressor analyser LEL'), ai('QIZA-40081', 140, 830, 'Compressor analyser O2'), xv('HS-40080A', 250, 825, false, 'Analyser backflush A'), xv('HS-40080B', 300, 825, false, 'Analyser backflush B'), xv('HS-40080C', 350, 825, false, 'Analyser backflush C'),
+    pic('PVD-40118', 430, 805, 'S-4008 blowback pressure (40 kPa)'), pic('PC-61016B', 570, 805, 'Destination silo pressure (2 kPa, N2)'),
     ai('PDI-40088', 220, 520, 'C-4001A'), ai('PDI-40097', 220, 745, 'C-4001B'), ai('PI-40089', 570, 585), ai('TI-40082', 570, 690), ai('TY-40021', 560, 480),
   ], 30),
 };

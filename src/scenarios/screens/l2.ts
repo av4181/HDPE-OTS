@@ -2,7 +2,7 @@ import { port, V, HX, PU, CO, T, Z, ai, pic, mot, sel, type Item, type Sketch } 
 import { ln, pump, shiftY } from '../flow';
 
 /** parallelle filterstraten A/B: ingang boven (header y), uitgang onder (verzamelpunt (cx, y+190)); retourneert items; header-lijnen tekent de aanroeper */
-function filterPair(cx: number, y: number, name: [string, string], tags: { inl: [string, string]; out: [string, string]; pdi: [string, string] }, med: 'gas' | 'hc' = 'gas'): Item[] {
+export function filterPair(cx: number, y: number, name: [string, string], tags: { inl: [string, string]; out: [string, string]; pdi: [string, string] }, med: 'gas' | 'hc' = 'gas'): Item[] {
   const out: Item[] = [];
   ([-60, 60] as const).forEach((dx, i) => {
     const x = cx + dx;
@@ -114,6 +114,8 @@ export const solvScreen: Sketch = {
     ...ln('gas', [830, 150, 830, 100, 1200, 100], [{ tag: 'PIC-50261', cv: 'PIC-50261', l: 'PCV-50261', x: 1000, y: 100 }], { arr: true }), port(1206, 92, 'T5002TOP to E-5001', 'l', 'LSR'),
     HX(700, 300, 'E-5009'), ...ln('ste', [600, 300, 684, 300], [{ tag: 'TIC-50168', cv: 'TIC-50168', l: 'TCV-50168', x: 640, y: 300 }], { arr: true }), port(566, 292, 'LS (steam)', 'r'), pic('TIC-50168', 560, 332),
     ...ln('ste', [700, 316, 700, 380], [], { arr: true }), port(666, 386, 'LSC', 'r'),
+    // PFD 501: E-5009 is de reboiler van T-5002 (vloeistof uit de bodem, damp terug naar de kolom)
+    ...ln('hc', [800, 250, 740, 250, 740, 300, 716, 300], [], { arr: true }), ...ln('gas', [700, 284, 700, 190, 800, 190], [], { arr: true }),
     ...ln('hc', [830, 260, 830, 330, 874, 330]), HX(890, 330, 'E-5006'), ...ln('hc', [906, 330, 1190, 330], [{ tag: 'LIC-50262', cv: 'LIC-50262', l: 'LCV-50262', x: 1020, y: 330 }], { arr: true }), port(1196, 322, 'LIR to catalyst (PFD 301)', 'l', 'CAT'),
     ...ln('pw', [890, 410, 890, 346], [], { arr: true }), port(856, 416, 'CWS', 'r'), ...ln('pw', [920, 346, 920, 410], [], { arr: true }), port(926, 416, 'CWR', 'r'),
   ], 30),

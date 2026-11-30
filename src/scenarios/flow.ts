@@ -80,3 +80,13 @@ import { PU, T, mot } from './sketch';
 export function pump(cx: number, cy: number, name: string, hs: string): Item[] {
   return [PU(cx, cy), T(cx - 14, cy - 20, name, 'glabel b'), mot(hs, cx - 32, cy + 16)];
 }
+
+/** vergroot de ruimte tussen items (posities en leidingen worden geschaald, symbolen en gems behouden hun maat) – ontklit schermen met overlappende instrumenten */
+export function spread(items: Item[], sx: number, sy: number): Item[] {
+  const r = (v: number): number => Math.round(v);
+  return items.map((it): Item => {
+    if (it.t === 'pipe') return { ...it, p: it.p.map((v, i) => r(i % 2 ? v * sy : v * sx)) };
+    if (it.t === 'ves' || it.t === 'zone') return { ...it, x: r(it.x * sx), y: r(it.y * sy), w: r(it.w * sx), h: r(it.h * sy) } as Item;
+    return { ...it, x: r(it.x * sx), y: r(it.y * sy) } as Item;
+  });
+}

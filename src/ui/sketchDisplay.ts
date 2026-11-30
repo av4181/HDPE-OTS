@@ -34,9 +34,14 @@ function shape(it: Item, sw = 1400): SVGElement[] {
     }
     case 'ves': {
       const x = k(it.x), y = k(it.y), w = k(it.w), hh = k(it.h);
-      const tx = x + w / 2, ty = it.s === 'drum' || it.s === 'box' || it.s === 'tank' || it.s === 'col' ? y + hh / 2 + 4 : y + hh * 0.35;
+      const tx = x + w / 2, ty = it.s === 'drum' || it.s === 'box' || it.s === 'tank' || it.s === 'col' ? y + hh / 2 + 4 : it.s === 'deg' ? y + hh * 0.3 : y + hh * 0.35;
       let body: SVGElement[];
       if (it.s === 'cone') body = [s('path', { d: `M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + hh * 0.45} L ${x + w / 2 + 6} ${y + hh} L ${x + w / 2 - 6} ${y + hh} L ${x} ${y + hh * 0.45} Z`, class: 'vessel' })];
+      else if (it.s === 'deg') {
+        // wijde top, kegelovergangen naar smallere secties en onderin een uitloop
+        const a = y + hh * 0.5, b = y + hh * 0.62, c = y + hh * 0.8, d = y + hh * 0.9, n1 = w * 0.18, n2 = w * 0.34, mx = x + w / 2;
+        body = [s('path', { d: `M ${x} ${y + 14} Q ${x} ${y} ${x + 14} ${y} L ${x + w - 14} ${y} Q ${x + w} ${y} ${x + w} ${y + 14} L ${x + w} ${a} L ${mx + w / 2 - n1} ${b} L ${mx + w / 2 - n1} ${c} L ${mx + w / 2 - n2} ${d} L ${mx + 8} ${y + hh} L ${mx - 8} ${y + hh} L ${mx - w / 2 + n2} ${d} L ${mx - w / 2 + n1} ${c} L ${mx - w / 2 + n1} ${b} L ${x} ${a} Z`, class: 'vessel' })];
+      }
       else if (it.s === 'hop') body = [s('path', { d: `M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + hh * 0.5} L ${x + w / 2 + 5} ${y + hh} L ${x + w / 2 - 5} ${y + hh} L ${x} ${y + hh * 0.5} Z`, class: 'vessel' })];
       else if (it.s === 'drum') body = [s('rect', { x, y, width: w, height: hh, rx: Math.min(hh / 2, 40), class: 'vessel' })];
       else if (it.s === 'box') body = [s('rect', { x, y, width: w, height: hh, class: 'vessel' })];

@@ -1,9 +1,10 @@
+import { spread } from '../flow';
 import { PT, P, PD, port, V, HX, PU, CO, T, Z, XS as xs, ai, pic, xv, mot, sel, cv, type Sketch } from '../sketch';
 
 /** LP Separation: LPSR-recovery – compressie, condensatie, HSR-scrubber C-5001, lean-ISO C-5002, heavies C-5004, LSR-reflux V-5001. Dia 8. */
 export const lpSepScreen: Sketch = {
-  id: 'LPSEP', nav: 'LP SEPARATION', title: 'LP Separation – LPSR recovery, HSR scrubber and LSR/HSR separation', unit: 'LPSEP', w: 1218, h: 735,
-  items: [
+  id: 'LPSEP', nav: 'LP SEPARATION', title: 'LP Separation – LPSR recovery, HSR scrubber and LSR/HSR separation', unit: 'LPSEP', w: 1460, h: 920,
+  items: spread([
     port(6, 120, 'LPSR gas S-4012A/B', 'r'), port(6, 78, 'Treaters IC4 / Comonomer', 'r'),
     P(30, 128, 85, 128), HX(98, 150, 'PK-5002 cooler'), CO(170, 168, 'PK-5002 blower'), HX(262, 150, 'PK-5002 cooler'), CO(250, 168, 'PK-5002 blower'),
     P(110, 150, 150, 168), P(190, 150, 245, 150), P(280, 150, 420, 150), HX(415, 150, 'E-5010'), HX(515, 150, 'E-5007'), CO(590, 128, 'PK-5001'), HX(618, 160, 'E-5008'),
@@ -34,5 +35,5 @@ export const lpSepScreen: Sketch = {
     Z(740, 540, 90, 140, 'P-5003B'), mot('HS-50026C', 755, 585, 'P-5003B spare'), T(748, 665, 'Spare for P-5001 & P-5003A', 'glabel dim'), sel('HS-50028', 960, 610, 'P-5003B mode'), 
     // lijnen
     PT(420, 150, 640, 150), PT(640, 150, 690, 150), P(420, 150, 420, 240, 520, 240), PT(255, 475, 255, 540, 430, 540, 630, 540), PT(895, 475, 895, 570, 1190, 570), PT(910, 280, 1050, 280), PT(780, 392, 780, 392),
-  ],
+  ], 1.2, 1.25),
 };

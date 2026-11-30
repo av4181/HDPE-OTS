@@ -15,7 +15,7 @@ export type Medium = 'hc' | 'gas' | 'pw' | 'n2' | 'cat' | 'pow' | 'ste' | 'fl' |
 export type Item =
   | { t: 'pipe'; p: number[]; th?: boolean; dash?: boolean; c?: Medium; arr?: boolean }
   | { t: 'port'; x: number; y: number; l: string; d: 'l' | 'r'; to?: string }
-  | { t: 'ves'; x: number; y: number; w: number; h: number; l: string; s?: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' }
+  | { t: 'ves'; x: number; y: number; w: number; h: number; l: string; s?: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' | 'deg' }
   | { t: 'hx' | 'pump' | 'comp' | 'xs'; x: number; y: number; l?: string }
   | { t: 'txt'; x: number; y: number; l: string; c?: string }
   | { t: 'zone'; x: number; y: number; w: number; h: number; l?: string }
@@ -28,7 +28,7 @@ export const P = (...p: number[]): Item => ({ t: 'pipe', p });
 export const PT = (...p: number[]): Item => ({ t: 'pipe', p, th: true });
 export const PD = (...p: number[]): Item => ({ t: 'pipe', p, dash: true });
 export const port = (x: number, y: number, l: string, d: 'l' | 'r' = 'r', to?: string): Item => ({ t: 'port', x, y, l, d, to });
-export const V = (x: number, y: number, w: number, h: number, l: string, s: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' = 'tank'): Item => ({ t: 'ves', x, y, w, h, l, s });
+export const V = (x: number, y: number, w: number, h: number, l: string, s: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' | 'deg' = 'tank'): Item => ({ t: 'ves', x, y, w, h, l, s });
 export const HX = (x: number, y: number, l?: string): Item => ({ t: 'hx', x, y, l });
 export const PU = (x: number, y: number, l?: string): Item => ({ t: 'pump', x, y, l });
 export const CO = (x: number, y: number, l?: string): Item => ({ t: 'comp', x, y, l });
@@ -49,15 +49,21 @@ const AI_DEF: Record<string, [string, number, number, number, number]> = {
   TI: ['°C', 0, 200, 60, 1], TTE: ['min', 0, 600, 120, 0], FI: ['kg/h', 0, 30000, 5000, 0], FQI: ['t', 0, 100000, 5000, 0], FT: ['kg/h', 0, 30000, 5000, 0],
   LI: ['%', 0, 100, 50, 1], LB: ['%', 0, 100, 50, 1], WI: ['kg', 0, 20000, 4000, 0], QI: ['%', 0, 100, 5, 2], QT: ['ppm', 0, 1000, 20, 0],
   SI: ['rpm', 0, 2000, 800, 0], EI: ['A', 0, 500, 120, 0], GI: ['%', 0, 100, 50, 1], DI: ['kg/m³', 0, 1000, 560, 0], TZ: ['°C', 0, 200, 60, 1], TY: ['°C', 0, 200, 60, 1],
+  TIA: ['°C', 0, 400, 200, 1], PIA: ['barg', 0, 300, 100, 1], AE: ['%', 0, 100, 5, 2], AI: ['mol%', 0, 100, 1, 3],
   MI: ['g/10min', 0, 50, 0.3, 2], DE: ['kg/m³', 800, 1000, 948, 1], DEL: ['kg/m³', 800, 1000, 948, 1],
 };
 const PID_DEF: Record<string, [string, number, number, number]> = {
-  FC: ['kg/h', 0, 30000, 5000], PIC: ['barg', 0, 40, 5], TIC: ['°C', 0, 200, 60], LIC: ['%', 0, 100, 50], HIC: ['%', 0, 100, 50], SIC: ['rpm', 0, 2000, 800], FIC: ['kg/h', 0, 30000, 5000], PC: ['barg', 0, 40, 5], TC: ['°C', 0, 200, 60], LC: ['%', 0, 100, 50], HC: ['%', 0, 100, 50],
+  FFIC: ['ratio', 0, 2, 0.85], FC: ['kg/h', 0, 30000, 5000], PIC: ['barg', 0, 40, 5], TIC: ['°C', 0, 200, 60], LIC: ['%', 0, 100, 50], HIC: ['%', 0, 100, 50], SIC: ['rpm', 0, 2000, 800], FIC: ['kg/h', 0, 30000, 5000], PC: ['barg', 0, 40, 5], TC: ['°C', 0, 200, 60], LC: ['%', 0, 100, 50], HC: ['%', 0, 100, 50],
   SC: ['rpm', 0, 2000, 800], FFC: ['kg/h', 0, 30000, 5000], FDC: ['kg/h', 0, 30000, 0], FDIC: ['kg/h', 0, 30000, 0], PDIC: ['bar', 0, 10, 0.4], AIC: ['%', 0, 100, 50],
 };
 /** tag-specifieke overrides (bereik, eenheid, nominale waarde): voor instrumenten die al aan een procesmodel hangen */
 export interface TagSpec { lo: number; hi: number; eu?: string; nom?: number; dec?: number }
 export const TAG_SPEC: Record<string, TagSpec> = {
+  'FIA-40110A': { lo: 0, hi: 20, eu: 'Nm³/h', nom: 3, dec: 1 }, 'FIA-40110B': { lo: 0, hi: 20, eu: 'Nm³/h', nom: 3, dec: 1 }, 'TISA-40110A': { lo: 0, hi: 150, nom: 70 }, 'TISA-40110B': { lo: 0, hi: 150, nom: 70 }, 'TISA-40111A': { lo: 0, hi: 150, nom: 70 }, 'TISA-40111B': { lo: 0, hi: 150, nom: 70 },
+  'PDIA-40113': { lo: 0, hi: 100, eu: 'kPa', nom: 25 }, 'PDIA-40109': { lo: 0, hi: 100, eu: 'kPa', nom: 0 }, 'PISA-40114': { lo: 0, hi: 100, eu: 'kPa', nom: 60 }, 'PIS-40100': { lo: 0, hi: 100, eu: 'kPa', nom: 0 }, 'SIQ-4001': { lo: 0, hi: 100, eu: '%', nom: 50 },
+  'PV-40181': { lo: 0, hi: 20, eu: 'kPa', nom: 6.5 }, 'PV-40182': { lo: 0, hi: 20, eu: 'kPa', nom: 6 }, 'PV-40183': { lo: 0, hi: 20, eu: 'kPa', nom: 7 }, 'PVD-40118': { lo: 0, hi: 100, eu: 'kPa', nom: 40 }, 'PC-61016B': { lo: 0, hi: 10, eu: 'kPa', nom: 2 },
+  'QIZA-40080': { lo: 0, hi: 100, eu: '%LEL', nom: 0, dec: 1 }, 'QIZA-40081': { lo: 0, hi: 5, eu: '%O2', nom: 0.1, dec: 2 },
+  'AI-30300A': { lo: 0, hi: 100, eu: 'mol%', nom: 95, dec: 2 }, 'AI-30300B': { lo: 0, hi: 5, eu: 'mol%', nom: 0.05, dec: 3 }, 'AI-30300D': { lo: 0, hi: 20, eu: 'mol%', nom: 0.5, dec: 2 }, 'AI-30300E': { lo: 0, hi: 20, eu: 'mol%', nom: 0.8, dec: 2 }, 'AI-30300F': { lo: 0, hi: 20, eu: 'mol%', nom: 0.3, dec: 2 }, 'AI-30300H': { lo: 0, hi: 20, eu: 'mol%', nom: 0.2, dec: 2 }, 'AI-30300J': { lo: 0, hi: 20, eu: 'mol%', nom: 0.1, dec: 2 }, 'AI-30300K': { lo: 0, hi: 20, eu: 'mol%', nom: 0.05, dec: 2 },
   'PI-40004': { lo: 0, hi: 15, nom: 9.0, dec: 2 }, 'PIC-40015': { lo: 0, hi: 15, nom: 9.0 },
   'PIT-40101A': { lo: 0, hi: 15, nom: 0.3, dec: 2 }, 'PIT-40101B': { lo: 0, hi: 15, nom: 0.3, dec: 2 },
   'PIT-40068': { lo: -0.5, hi: 2, nom: 0.35, dec: 2 }, 'PIC-40068': { lo: -0.5, hi: 2, nom: 0.35 },
