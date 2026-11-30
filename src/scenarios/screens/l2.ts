@@ -100,6 +100,8 @@ export const solvScreen: Sketch = {
     ...ln('hc', [415, 440, 415, 560, 480, 560]), HX(496, 560, 'E-5003'), ...ln('hc', [512, 560, 560, 560]), ...pump(576, 560, 'P-5001A/B', 'HS-50001'),
     ...ln('hc', [592, 560, 1000, 560], [{ tag: 'FIC-50140', cv: 'FIC-50140', l: 'FCV-50140', x: 760, y: 560 }], { arr: true }), pic('FIC-50140', 790, 500, 'HSR to reactors'), port(1006, 552, 'HSR to reactors (PFD 302)', 'l', 'RXF1'),
     ai('QI-50140', 880, 600, 'HSR analyser'),
+    // PFD 501: additief uit V-5002 / P-5004 gaat in de HSR-leiding vóór P-5001A/B
+    port(430, 676, 'Additive from P-5004 (V-5002)', 'r', 'TREAT'), ...ln('cat', [464, 684, 545, 684, 545, 560], [], { arr: true }),
     ...ln('hc', [415, 480, 240, 480], [{ tag: 'FIC-50180', cv: 'FIC-50180', l: 'FCV-50180', x: 330, y: 480 }], { arr: true }), pic('FIC-50180', 330, 520, 'T-5004 feed'),
     // ---- T-5004 heavies column
     V(160, 450, 60, 180, 'T-5004', 'col'), pic('LIC-50141', 20, 570, 'T-5004 level'),
@@ -144,7 +146,7 @@ export const lsrScreen: Sketch = {
     port(30, 672, 'Ethylene (OSBL)', 'r'), ...ln('gas', [64, 680, 206, 680], [{ tag: 'UZV-50210', x: 120, y: 680 }], { arr: true }), ai('FQI-50210', 120, 725, 'Ethylene OSBL totaliser'),
     CO(240, 680, 'K-5005'), mot('HS-50050', 240, 735),
     ...ln('gas', [256, 680, 310, 680]), HX(326, 680, 'E-5005'), ...ln('gas', [342, 680, 460, 680], [{ tag: 'PIC-50052', cv: 'PIC-50052', l: 'PCV-50052', x: 400, y: 680 }]), pic('PIC-50052', 330, 735, 'Booster discharge pressure'),
-    V(460, 640, 50, 110, 'R-5002', 'col'),
+    V(460, 640, 50, 110, 'R-5002', 'col'), port(380, 632, 'RN (regeneration N2)', 'r'), ...ln('n2', [414, 648, 460, 648], [], { arr: true }), ...ln('gas', [485, 750, 485, 776, 524, 776], [], { arr: true }), port(530, 768, 'CFL (flare)', 'r', 'FLARE'),
     ...ln('gas', [510, 700, 1100, 700], [{ tag: 'FIC-50211', cv: 'FIC-50211', l: 'FCV-50211', x: 800, y: 700 }], { arr: true }), pic('FIC-50211', 830, 650, 'Ethylene to reactors'), port(1106, 692, 'Ethylene to reactors', 'l', 'RXF1'),
   ], 60),
 };

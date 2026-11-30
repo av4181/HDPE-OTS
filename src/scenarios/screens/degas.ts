@@ -6,7 +6,8 @@ export const sasScreen: Sketch = {
   id: 'SAS', nav: 'SAS / HP SEP', title: 'SAS – High Pressure Separator V-4001, cyclone S-4009 and discharge vessels V-4002A/B', unit: 'DEGAS', w: 1100, h: 760, level: 2, parent: 'DEGAS',
   items: shiftY([
     V(300, 80, 70, 100, 'V-4001', 'cone'),
-    port(8, 100, 'From hydrocyclones (E-3001A/B)', 'r', 'SLURRY'), ...ln('hc', [42, 118, 300, 118], [], { arr: true }),
+    port(8, 100, 'From E-3001A (PFD 303)', 'r', 'SLURRY'), ...ln('hc', [42, 118, 300, 118], [], { arr: true }),
+    port(8, 58, 'From E-3001B (PFD 303)', 'r', 'SLURRY'), ...ln('hc', [42, 76, 300, 76], [], { arr: true }),
     ai('PI-40004', 150, 140, 'HP separator pressure'), ai('TI-40001', 150, 170), ai('LI-40001', 150, 200, 'HP separator level'),
     // flash-gas: PCV naar overhead-cyclone S-4009, gas naar S-4001A/B (HPSR), vaste stof naar de degasser
     ...ln('gas', [335, 80, 335, 50, 700, 50, 700, 95], [{ tag: 'PIC-40015', cv: 'PIC-40015', l: 'PCV-40015', x: 480, y: 50 }, { tag: 'KSV-40121', x: 700, y: 72 }]),
@@ -66,9 +67,11 @@ export const degasScreen: Sketch = {
     // poederuitvoer: Q-4001 roterende klep (LCV-40005) naar het poederconveying-pakket; recycle via Q-4006
     ...ln('pow', [465, 360, 465, 480, 720, 480], [{ tag: 'LIC-40020', cv: 'LIC-40020', l: 'LCV-40005', x: 465, y: 440 }], { arr: true }), xs(465, 385, 'RF-4001A'), mot('HS-40006', 500, 366, 'RF-4001A / Q-4001 drive'),
     xs(620, 480, 'RF-4060'), mot('HS-40060', 590, 505, 'RF-4060 drive'),
-    pic('LIC-40020', 300, 460, 'Degasser level'), port(726, 472, 'To powder conveying (Q-4004, PK-4001)', 'r', 'PFH'),
-    port(190, 124, 'Recycle from Q-4006 (start-up only)', 'r', 'PFH'), ...ln('pow', [224, 132, 380, 132], [], { arr: true }),
-  ], 30),
+    pic('LIC-40020', 300, 460, 'Degasser level'), port(726, 472, 'To powder conveying (RF-4060 = Q-4004, PK-4001)', 'r', 'PFH'),
+    port(190, 124, 'Recycle via Q-4006 (start-up only, PFD note 2)', 'r'), ...ln('pow', [224, 132, 380, 132], [], { arr: true }), xs(290, 132, 'Q-4006'),
+    port(190, 76, 'From V-4001 (shutdown only, PFD note 1)', 'r', 'SAS'), ...ln('pow', [224, 84, 380, 84], [], { arr: true }),
+    T(418, 393, 'Q-4001', 'glabel b'),
+  ], 80),
 };
 
 /** Powder conveying package PK-4001 (PFD 401): Q-4001/Q-4004 roterende kleppen, S-4008 lekfilter, retour-N2 via S-4005A/B, E-4002, C-4001A/B, E-4001 en diverter DV-4001. */

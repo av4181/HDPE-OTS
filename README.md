@@ -203,3 +203,10 @@ Opmerkingen
 - **INTERMEDIATE (PFD 305)**: S-3004 flash slurry sampler aangesloten op V-3004 met kill gas (CO).
 - **SOLVENT RECOVERY (PFD 501)**: E-5009 is nu de reboiler van T-5002 (vloeistof uit de bodem, damp terug).
 - **CATALYST FEED (PFD 301)**: labels X-3001A/B-tumbler, Cr-tote-bins V-2003A–F en buffer pot.
+
+### v0.17.2 (v24) – doorloop SAS/DEGAS/SOLV/LSR tegen PFD 401 en 501
+- **SAS**: twee aparte ingangen van E-3001A en E-3001B naar V-4001.
+- **DEGAS**: ingang "From V-4001 (shutdown only)", recycle via rotary valve Q-4006 (alleen opstart), Q-4001/Q-4004 benoemd; scherm lager geplaatst zodat de bovenste poorten niet meer afgekapt worden.
+- **SOLV**: additief uit V-5002/P-5004 gaat in de HSR-leiding vóór P-5001A/B.
+- **LSR**: R-5002 met RN-regeneratie-N2 en CFL-afvoer.
+- HPSR, SFL, LPSRC en PFH zijn doorgelopen en bleken in lijn met de PFD (filterstraten A/B, sampleflasher, LPSR-condensatie); HPSR-filters hebben nog een generieke indeling (ingang boven, uitgang onder) in plaats van de zij-ingang van de PFD.
