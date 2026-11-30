@@ -33,4 +33,10 @@ describe('SEQ-4052 sample flasher', () => {
     const e = new ScenarioEngine(ZG_STARTUP);
     expect(e.t.plant.pid('FIC-30060').casSpProvider).not.toBeNull();
   });
+  it('koude opstart: geen alarmen en geen SAS-vragen in de eerste 40 minuten', () => {
+    const e = new ScenarioEngine(ZG_STARTUP); const c = e.t;
+    expect(c.degas.seq.A.running).toBe(false);
+    run(c, 2400);
+    expect([...c.plant.alarms.alarms.values()].map((a) => `${a.def?.module} ${a.def?.param}`)).toEqual([]);
+  });
 });

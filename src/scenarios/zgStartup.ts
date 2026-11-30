@@ -90,7 +90,7 @@ const steps: GuideStep[] = [
   },
   {
     id: 'a-temp', phase: 'A', title: 'Reactortemperatuur 2 °C onder eindwaarde', screen: 'REACT',
-    doit: `Zet TIC-30120 en TIC-30160 op AUTO met setpoint ${START_T} °C (eindwaarde ${FINAL_T} °C). Controleer dat de koelwaterregelaars TIC-30227/30267 in CAS staan. Kies het startpunt lager als de vorige productie een lage dichtheid had.`,
+    doit: `Zet TIC-30120 en TIC-30160 op AUTO met setpoint ${START_T} °C (eindwaarde ${FINAL_T} °C). Controleer dat de koelwaterregelaars TIC-30227/30267 in CAS staan. De reactoren staan bij de start op ca. 80 °C (opgewarmd met de koelmiddelstoom): verhoog het setpoint naar  °C.`,
     why: 'De Ziegler-katalysator is zeer actief: wat nu 1 kg/h catalyst is, geeft binnen een halfuur tonnen per uur polymeer. Een te hoge starttemperatuur geeft overshoot en kan tot fouling (poeder aan de wand) leiden. Daarom start je 2 °C onder het eindsetpunt en loop je later in kleine stappen omhoog. Hoe lager de dichtheid van het vorige product, hoe lager de maximaal toelaatbare temperatuur.',
     watch: ['TIC-30120', 'TIC-30160', 'TIC-30227', 'TIC-30267', 'TI-30130', 'TI-30170'], ref: 'Slide “Preparation (1)”, OG stap 11, 15–16',
     check: (t) => both((n) => live(t, FEEDS[n].tic) && Math.abs(sp(t, FEEDS[n].tic) - START_T) < 0.6 && t.plant.pid(FEEDS[n].cw).actual === 'CAS' && Math.abs(temp(t, n) - START_T) < 1.2),
@@ -301,10 +301,15 @@ const steps: GuideStep[] = [
     ref: 'OG stap 68, 72, 82; slide',
   },
   {
-    id: 'e-degas', phase: 'E', title: 'Degasser: poederoverdracht starten', confirm: true, screen: 'DEGAS',
-    doit: 'Start de poederoverdracht van V-4003 naar de silo V-4004 (minimaal debiet) zodra het niveau en de temperatuur onderin V-4003 voldoende zijn. Zonodig de lage-temperatuurinterlock omzeilen met HZS40023.',
-    why: 'Het poeder verlaat het systeem pas als het ontgast en warm genoeg is; anders neemt het koolwaterstoffen mee naar de silo (explosierisico). De degasser moet daarom boven minimumniveau staan.',
-    ref: 'OG stap 69–70, 83',
+    id: 'e-degas', phase: 'E', title: 'Degasser: SAS A en SAS B starten', screen: 'DEGAS',
+    doit: 'Zodra er poeder naar de degasser stroomt (productie > ca. 5 t/h, niveau in de HP-separator), start je beide SAS-sequenties (SAS A = UZV-40102A, SAS B = UZV-40105A: faceplate → START, of via het scherm DEGASSING). Start ze niet eerder: zonder poeder loopt het vullen op een time-out.',
+    why: 'De SAS-sequenties (Solids Airlock Sequence) brengen het poeder van de HP-separator via een sluiskamer naar de lage-druk degasser. A en B werken om en om en synchroniseren hun drukvereffening: elke sequentie wacht op “ready” van de andere. Draait er maar één, of is er geen poeder (vul-time-out), dan wacht de sequentie op de operator (“continue or stop?”) – dat is ontworpen gedrag (het herhaalt zich tot de oorzaak weg is), geen storing. Bij normaal bedrijf verschijnt de vraag niet.',
+    caution: 'Krijg je de vraag “Other SAS not ready for equalisation”? Controleer of de andere SAS draait en kies Continue; zonder poeder (te vroeg gestart) stop je ze weer.',
+    watch: ['UZV-40102A', 'UZV-40105A'], ref: 'OG stap 69–70, 83',
+    conds: [
+      { label: 'SAS A draait', ok: (t) => t.degas.seq.A.running },
+      { label: 'SAS B draait', ok: (t) => t.degas.seq.B.running },
+    ],
   },
   {
     id: 'e-h2', phase: 'E', title: 'Waterstof nooit stoppen', confirm: true, screen: 'RXF1',

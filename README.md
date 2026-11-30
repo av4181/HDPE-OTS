@@ -183,3 +183,6 @@ Opmerkingen
 - Scherm SAMPLE FLASHER: bedieningspaneel (START / STOP / ABORT); scherm ANALYZERS: alle GC-componenten per reactor (C2=, H2, C6=, ratio's), laatste analyse, volgende monster/resultaat.
 - Nieuw: AY-40063/AY-50103 = berekende C2= in de reactor (zonder GC-vertraging) en trendgroepen "Opstart R-3001/R-3002".
 - Gids: "Voorwaarden om door te gaan" (live afgevinkt) per stap; stappen 6, 10–12 en 18 herschreven. FIC-30060 kan in CAS gezet worden (modekeuze ontbrak in het faceplate).
+
+### v0.16.2 (v21)
+- Koude opstart: reactoren starten op ±80 °C (niet meer op 85), alarmgrenzen volgen de monomodale eindtemperatuur (HI 87 / HI_HI 90), geen LO-alarmen op gesloten voedingen en GC-C2; SAS A/B staan uit tot stap E ("Degasser: SAS A en SAS B starten").

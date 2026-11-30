@@ -26,6 +26,7 @@ function expertRun(maxHours: number, opts: { skipTeal?: boolean } = {}) {
     const reacting = ai('JI-30003') > 0.5;
     switch (id) {
       case 'a-gc': c.sample.forEach((l) => { if (l.seq.state !== 'Running') l.seq.run('START'); }); break;
+      case 'e-degas': c.degas.startAll(); break;
       case 'a-sel': c.dc['HS-30129'].setSp(1); break;
       case 'a-seq': if (!c.repeat.on) c.startSeq('SEQ-3050B (Zg)'); break;
       case 'a-lir': if (c.dc['P-3008B'].pv !== 1) c.dc['P-3008B'].setSp(1); break;

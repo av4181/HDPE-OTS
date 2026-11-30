@@ -3,6 +3,7 @@ import { GC_CYCLE } from './reactorInstruments';
 
 export const START_T = 83; // °C: 2 °C onder het eindsetpunt (85 °C) – "keep 2 °C lower than final set point"
 export const FINAL_T = 85;
+export const START_T_INIT = 80; // beginstand: reactoren op 80 °C (opwarming met E-3003); de operator brengt ze naar 83 °C
 
 /** feed-regelaars per reactor: [HSR, C2=, LSR, H2 hoog, H2 laag, hexeen] */
 export const FEEDS = {
@@ -17,8 +18,18 @@ export const FEEDS = {
 export function coldStart(c: Catalyst): void {
   const { plant, rx, dc, process: P, calc, startup } = c;
   startup.active = true;
+  c.degas.stopAll(); // degassing nog niet in bedrijf: er is geen poeder (de operator start SAS A/B in fase E)
+  // alarmgrenzen voor het monomodale opstartprogramma (eindtemperatuur 85 °C): HI = eind + 2, HI_HI = eind + 5; gesloten voedingen geven geen LO-alarm
+  const lim = (tag: string, param: string, v: number): void => {
+    const m = plant.mod(tag);
+    const spec = m && ((m as unknown as { limits?: { specs: { param: string; limit: number }[] } }).limits?.specs.find((x) => x.param === param));
+    if (spec) spec.limit = v;
+  };
+  for (const tag of ['TI-30130', 'TI-30133', 'TI-30123', 'TI-30126', 'TIC-30120', 'TI-30170', 'TI-30174', 'TI-30163', 'TI-30166', 'TIC-30160']) { lim(tag, 'HI_ALM', FINAL_T + 2); lim(tag, 'HI_HI_ALM', FINAL_T + 5); }
+  for (const tag of ['TI-30122', 'TI-30162']) lim(tag, 'HI_ALM', 95); // koelmiddel retour tijdens opwarmen met stoom
+  for (const tag of ['FIC-30050', 'AE-40060A', 'AE-50100A']) lim(tag, 'LO_ALM', -1e9);
   c.sample.forEach((l) => l.reset()); // monsterlijnen dicht: de operator start SEQ-4052 / SEQ-4152
-  rx.forEach((r) => r.coldStart(FINAL_T - 0.5));
+  rx.forEach((r) => r.coldStart(START_T_INIT));
   for (const n of [1, 2] as const) {
     const f = FEEDS[n];
     for (const tag of [f.hsr, f.c2, f.lsr, f.h2a, f.h2b, f.c6, f.teal]) {
@@ -27,7 +38,7 @@ export function coldStart(c: Catalyst): void {
     }
     plant.pid(f.dic).setMode('AUTO');
     const tic = plant.pid(f.tic);
-    tic.setMode('AUTO'); tic.sp = FINAL_T; // vorige run op eindwaarde: de operator moet het setpoint verlagen
+    tic.setMode('AUTO'); tic.sp = START_T_INIT;
   }
   // katalysatorsectie: pomp draait op LIR, geen slurry, selector nog op Chromium, V-3009 bijna leeg
   c.stopSeq(); c.abortSeq();
