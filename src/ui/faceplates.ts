@@ -194,6 +194,8 @@ function pidFaceplate(app: App, p: Pid): View {
     if (!r.ok) toast(r.reason!, 'error');
     app.flag(`mode:${p.tag}`);
   });
+  const modeBtns = modes.map((m) => h('button', { title: `Set target mode ${m}`, onclick: () => { const r = p.setMode(m); if (!r.ok) toast(r.reason!, 'error'); app.flag(`mode:${p.tag}`); } }, m));
+  const modeStack = h('div', { class: 'fpl-modestack' }, ...modeBtns);
   const bypass = p.primary ? h('input', { type: 'checkbox', onchange: () => p.setBypass(bypass!.checked) }) : null;
   const bar = vbar(p.lo, p.hi, p.limits.specs);
   // SP verslepen op de balk (SP slider)
@@ -224,11 +226,12 @@ function pidFaceplate(app: App, p: Pid): View {
       h('div', { class: 'fpl-val out' }, outField.el, h('div', { class: 'fpl-eu' }, '%'))),
     h('div', { class: 'fpl-mid pid' },
       h('div', { class: 'fpl-sp' }, slew(1), spField.el, slew(-1)),
-      bar.el, mode.el),
+      bar.el, modeStack),
     h('div', { class: 'fpl-hwrap' }, h('span', null, '0.0'), outBar, h('span', null, '100.0')),
     h('div', { class: 'fpl-trend' }, trend.el),
     bypass ? h('label', { class: 'fpl-accept' }, bypass, ' Cascade BYPASS') : null,
-    alist.el, shortcuts(app, p.tag));
+    h('div', { class: 'fpl-owner' }, 'Owned by: ', h('br'), `Unit: ${p.unit}`),
+    alist.el, shortcuts(app, p.tag, { detail: true }));
   return {
     el,
     refresh: () => {
@@ -237,6 +240,7 @@ function pidFaceplate(app: App, p: Pid): View {
       spField.refresh();
       outField.refresh();
       mode.refresh();
+      modes.forEach((m, i) => { const b = modeBtns[i]; b.className = (p.target === m ? 'tgt ' : '') + (p.actual === m ? 'act' : '') + (p.actual === m && p.target !== p.actual ? ' abn' : ''); });
       if (bypass) bypass.checked = p.bypass;
       bar.set(p.pv, p.sp);
       outFill.style.width = Math.max(0, Math.min(100, p.out)) + '%';
@@ -353,4 +357,25 @@ export function buildMotorDetail(app: App, tag: string): View {
       void state;
     },
   };
+}
+
+// ------------------------------------------------------------ detail van een PID: Tuning (DeltaV Live: Gain, Reset, Rate, filters, limieten, structuur)
+export function buildPidDetail(app: App, tag: string): View {
+  const p = app.plant.pid(tag);
+  const r = (k: string, v: string): HTMLElement => h('tr', null, h('td', { class: 'k' }, k), h('td', { class: 'v' }, v));
+  const col = (rows: [string, string][]): HTMLElement => h('table', { class: 'det-tune' }, h('tbody', null, ...rows.map(([k, v]) => r(k, v))));
+  const out = p.cfg.direct ? 'Increase to Close' : 'Increase to Open';
+  const el = h('div', { class: 'detail' },
+    h('div', { class: 'fpl-head' }, h('div', { class: 'fpl-tag' }, tag), h('div', { class: 'fpl-desc' }, p.description)),
+    h('div', { class: 'fpl-sec' }, 'Tuning'),
+    h('div', { class: 'det-tune-grid' },
+      col([['Gain', fmt(p.cfg.kp, 2)], ['Reset', `${fmt(p.cfg.ti, 1)} s`], ['Rate', '0.0'], ['PV Filter TC', '0.0 s'], ['SP Filter TC', '0.00 s'], ['SP Rate UP', '0.000 EU/s'], ['SP Rate DN', '0.000 EU/s']]),
+      col([['Out Hi Lim', fmt(p.outHi, 1)], ['Out Lo Lim', fmt(p.outLo, 1)], ['ARW Hi Lim', fmt(p.outHi, 1)], ['ARW Lo Lim', fmt(p.outLo, 1)], ['SP Hi Lim', fmt(p.hi, 3)], ['SP Lo Lim', fmt(p.lo, 3)], ['I Deadband', fmt(p.cfg.deadband ?? 0, 3)]])),
+    h('div', { class: 'det-structure' },
+      h('div', null, h('b', null, 'PI action on error')),
+      h('div', null, `PID Action: ${p.cfg.direct ? 'Direct' : 'Reverse'}`),
+      h('div', null, `PID Output: ${out}`),
+      h('div', null, `Mode: target ${p.target}, actual ${p.actual}${p.primary ? ' · cascade secondary of ' + p.primary.tag : ''}`)),
+    h('div', { class: 'hint' }, 'Tuning parameters are read-only for operators (engineer privilege required).'));
+  return { el, refresh: () => {} };
 }

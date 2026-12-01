@@ -26,6 +26,8 @@ export function base(app: App, tag: string, cls: string, x: number, y: number, w
   });
   el.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/plain', tag));
   const mark = h('span', { class: 'gmark hidden' });
+  const ico = h('span', { class: 'gico hidden' });
+  el.append(ico);
   /** past alarmklasse en H/L-markering toe; geeft het hoogste alarm terug */
   const setAlarm = () => {
     const al = app.alarms.forModule(tag).filter((a) => !app.alarms.isSuppressed(a));
@@ -38,10 +40,14 @@ export function base(app: App, tag: string, cls: string, x: number, y: number, w
       const p = a.def.param.toUpperCase();
       mark.textContent = p.includes('HI') ? '▲H' : p.includes('LO') ? '▼L' : p.includes('DEV') ? '◆D' : '!';
       mark.classList.remove('hidden');
+      // DeltaV Live: rond alarmicoon bij het object (rood ✕ = kritiek, geel ! = waarschuwing, blauw i = advisory)
+      ico.className = `gico ${a.def.priority.toLowerCase()}${a.active ? '' : ' inact'}`;
+      ico.textContent = a.def.priority === 'CRITICAL' ? '✕' : a.def.priority === 'WARNING' ? '!' : 'i';
     } else if (app.alarms.suppressedActive(tag)) {
+      ico.className = 'gico hidden';
       mark.textContent = '⏸';
       mark.classList.remove('hidden');
-    } else mark.classList.add('hidden');
+    } else { mark.classList.add('hidden'); ico.className = 'gico hidden'; }
     return a ?? null;
   };
   return { el, mark, setAlarm };
@@ -78,7 +84,8 @@ export function aiGem(app: App, tag: string, x: number, y: number): Gem {
   const { el, mark, setAlarm } = base(app, tag, `gem-ai shape-${kind}`, x, y, W, H + 13);
   const { svg } = shapeSvg(kind, W, H);
   const val = h('span', { class: 'gval' });
-  const body = h('div', { class: 'gshape', style: `width:${W}px;height:${H}px` }, svg, h('div', { class: 'gtext' }, val, h('span', { class: 'geu' }, ' ' + ai.eu)), mark);
+  const barFill = h('div', { class: 'gbar-fill' });
+  const body = h('div', { class: 'gshape', style: `width:${W}px;height:${H}px` }, svg, h('div', { class: 'gbar' }, barFill), h('div', { class: 'gtext' }, val, h('span', { class: 'geu' }, ' ' + ai.eu)), mark);
   el.append(tagLabel(tag), body);
   const decimals = (ai as unknown as { decimals?: number }).decimals ?? 1;
   return {
@@ -87,6 +94,7 @@ export function aiGem(app: App, tag: string, x: number, y: number): Gem {
       setAlarm();
       val.textContent = ai.status === 'BAD' ? '????' : fmt(ai.pv, decimals);
       el.classList.toggle('bad', ai.status === 'BAD');
+      barFill.style.width = Math.max(0, Math.min(100, ((ai.pv - ai.lo) / (ai.hi - ai.lo || 1)) * 100)) + '%';
     },
   };
 }
@@ -226,7 +234,8 @@ export function controlValveGem(app: App, tag: string, x: number, y: number, opt
   const fail = s('text', { x: 26, y: 15, 'text-anchor': 'middle', class: 'vtxt' }, 'FC');
   const svg = s('svg', { viewBox: '0 0 52 50', width: 52, height: 50 }, stem, dome, fail, body);
   const pos = h('div', { class: 'gpos' });
-  el.append(tagLabel(opts.label ?? tag), h('div', { class: 'gsym' }, svg), pos);
+  const md = h('span', { class: 'gmode' });
+  el.append(tagLabel(opts.label ?? tag), h('div', { class: 'gsym' }, svg, md), pos);
   el.title = `Control valve ${opts.label ?? tag} (operated by ${tag})`;
   el.addEventListener('click', () => app.openFaceplate(p.tag));
   return {
@@ -234,6 +243,8 @@ export function controlValveGem(app: App, tag: string, x: number, y: number, opt
     refresh: () => {
       const v = opts.pos ? opts.pos() : 0;
       pos.textContent = `${fmt(v, 1)} %`;
+      md.textContent = ({ AUTO: 'AU', CAS: 'CA', MAN: 'MA', IMAN: 'IM', OOS: 'OS', LO: 'LO' } as Record<string, string>)[p.actual] ?? p.actual;
+      md.className = 'gmode' + (p.target !== p.actual ? ' abn' : p.actual === 'MAN' ? ' man' : '');
       body.setAttribute('style', `fill:rgb(${Math.round(200 - 1.6 * v)},${Math.round(200 - 1.6 * v)},${Math.round(200 - 1.6 * v)})`);
     },
   };

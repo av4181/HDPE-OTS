@@ -210,3 +210,8 @@ Opmerkingen
 - **SOLV**: additief uit V-5002/P-5004 gaat in de HSR-leiding vóór P-5001A/B.
 - **LSR**: R-5002 met RN-regeneratie-N2 en CFL-afvoer.
 - HPSR, SFL, LPSRC en PFH zijn doorgelopen en bleken in lijn met de PFD (filterstraten A/B, sampleflasher, LPSR-condensatie); HPSR-filters hebben nog een generieke indeling (ingang boven, uitgang onder) in plaats van de zij-ingang van de PFD.
+
+### v0.18 (v25) – DeltaV Live-look
+- **PID-faceplate**: modus als gestapelde knoppen (target omkaderd, actual vet), eigenaar/unit, en het detaildisplay **Tuning** (Gain, Reset, Rate, filters, limieten, structuur) via de eerste ronde knop of rechtermuisknop → Open Detail Display.
+- **Gems**: rond alarmicoon bij het object (rood ✕ kritiek, geel ! waarschuwing, blauw i advisory), mini-balk in analoge gems, rode waarde bij BAD, modusletters (AU/CA/MA/IM/OS) naast regelkleppen.
+- **Alarmhelp** voor PDI-52002A/B (S-4001A/B) en PDI-51002A/B (S-4012A/B): oorzaak = vervuild filter, actie = SEQ-5001/SEQ-5012 SWITCH.

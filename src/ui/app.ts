@@ -5,7 +5,7 @@ import type { Plant } from '../dcs/plant';
 import { fmtDateTime, fmtTime } from '../dcs/clock';
 import { AlarmBanner, buildAlarmHelp, buildAlarmList, buildAreaFilter, buildDiagnostics, buildUnitFaceplate } from './alarmUi';
 import { clear, fmt, h, makeStage, s, showMenu, toast } from './dom';
-import { buildFaceplate, buildMotorDetail } from './faceplates';
+import { buildFaceplate, buildMotorDetail, buildPidDetail } from './faceplates';
 import { DISPLAYS, DISPLAY_SET, displayChildren, type DisplayInstance } from './displays';
 import { ICONS } from './icons';
 import type { Gem } from './gems';
@@ -455,8 +455,8 @@ export class App {
 
   openDetail(tag: string): void {
     const m = this.plant.mod(tag);
-    if (!m || m.kind !== 'DC') return;
-    this.wm.open({ key: `det:${tag}`, title: `${tag} – Detail Display`, view: buildMotorDetail(this, tag), w: 540 });
+    if (!m || (m.kind !== 'DC' && m.kind !== 'PID')) return;
+    this.wm.open({ key: `det:${tag}`, title: `${tag} – Detail Display`, view: m.kind === 'PID' ? buildPidDetail(this, tag) : buildMotorDetail(this, tag), w: m.kind === 'PID' ? 460 : 540 });
   }
 
   openUnit(unit: string): void {
@@ -501,7 +501,7 @@ export class App {
     if (!m) return;
     showMenu(x, y, [
       { label: 'Open Faceplate', onClick: () => this.openFaceplate(tag) },
-      { label: 'Open Detail Display', onClick: () => this.openDetail(tag), disabled: m.kind !== 'DC' },
+      { label: 'Open Detail Display', onClick: () => this.openDetail(tag), disabled: m.kind !== 'DC' && m.kind !== 'PID' },
       { label: 'Open Process History View', onClick: () => this.openPhv({ module: tag }) },
       { label: 'Add to Watch Area', onClick: () => { this.watchTags.add(tag); this.renderWatchArea(); } },
     ]);
