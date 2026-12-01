@@ -215,3 +215,7 @@ Opmerkingen
 - **PID-faceplate**: modus als gestapelde knoppen (target omkaderd, actual vet), eigenaar/unit, en het detaildisplay **Tuning** (Gain, Reset, Rate, filters, limieten, structuur) via de eerste ronde knop of rechtermuisknop → Open Detail Display.
 - **Gems**: rond alarmicoon bij het object (rood ✕ kritiek, geel ! waarschuwing, blauw i advisory), mini-balk in analoge gems, rode waarde bij BAD, modusletters (AU/CA/MA/IM/OS) naast regelkleppen.
 - **Alarmhelp** voor PDI-52002A/B (S-4001A/B) en PDI-51002A/B (S-4012A/B): oorzaak = vervuild filter, actie = SEQ-5001/SEQ-5012 SWITCH.
+
+## v0.19 (v26)
+- Sketchschermen: donkerblauwe niveaubalk met percentage in elk vat waarvoor een LI/LIC/LT op het scherm staat (o.a. V-5001); klik opent het faceplate.
+- Hydrocyclones: overloop FIC-30181/30281 volgt nu 70 % van de echte HSR+LSR-voeding van R-3001/R-3002; PI-30181/30281 volgt de flow. Spoelflows (FIC-30202/30212), QI en verwarmers blijven placeholders.

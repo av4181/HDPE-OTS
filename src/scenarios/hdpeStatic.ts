@@ -144,6 +144,19 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     cl.loop.absorb(rxs);
   });
 
+  // ---- Hydrocyclone-straten (PFD 303): overloop = heldere solvent uit de reactorvoeding (HSR+LSR), gekoppeld aan de echte voedingsflows ----
+  for (const n of [1, 2] as const) {
+    const hs = n === 1 ? 'FIC-30101' : 'FIC-30141', ls = n === 1 ? 'FIC-30103' : 'FIC-30143', a = n;
+    const feed = () => plant.pid(hs).pv + plant.pid(ls).pv;
+    const u = n === 1 ? 'R3001' : 'R3002', nm = `S-3001${n === 1 ? 'A' : 'B'}`;
+    let ovf = feed() * 0.7;
+    const fc: Pid = plant.addModule(new Pid(ctx, `FIC-30${a}81`, `${nm} overflow (clear solvent) flow`, u, 'kg/h', 0, 30000, () => ({ pv: ovf, status: 'GOOD' }), [], { kp: 0.6, ti: 8, direct: false, deadband: 0 }, { sp: ovf, out: 50, mode: 'MAN' }));
+    reg(u, `FIC-30${a}81`);
+    for (const [lb, pth, g] of [['PV', 'PV', () => fc.pv], ['SP', 'SP', () => fc.sp], ['OUT', 'OUT', () => fc.out]] as const) plant.historian.register({ module: `FIC-30${a}81`, path: `FIC-30${a}81/PID1/${pth}.CV`, label: lb, eu: lb === 'OUT' ? '%' : 'kg/h', lo: 0, hi: lb === 'OUT' ? 100 : 30000, get: g });
+    plant.onPre((dt) => { ovf += (feed() * 0.7 - ovf) * (1 - Math.exp(-dt / 10)); fc.out = Math.max(0, Math.min(100, ovf / 300)); fc.sp = ovf; });
+    ai(u, `PI-30${a}81`, `${nm} feed pressure`, 'barg', 0, 20, 9, 1, 0.003, () => 8 + feed() / 7000);
+    ai(u, `QI-30${a}81`, `${nm} feed solids`, '%', 0, 60, 35, 1, 0.003, () => 35);
+  }
   // ---------------- Intermediate treatment (tussen R-3001 en R-3002) ----------------
   const I = 'INTERM';
   selector(I, 'HS-30500', 'Intermediate treatment system in service (In service / OOS)', 1);

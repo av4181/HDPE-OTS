@@ -1,3 +1,4 @@
+import type { App } from './app';
 import { h, makeStage, s } from './dom';
 import { aiGem, controlValveGem, lineControlValveGem, lineValveGem, motorGem, pidGem, selectorGem, valveGem, type Gem } from './gems';
 import type { DisplayDef } from './displays';
@@ -97,6 +98,8 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
         else g = controlValveGem(app, it.tag, x, y, { label: it.l, pos: () => app.plant.pid(it.ref!).out });
         gems.push(g); stage.append(g.el);
       }
+      // niveaubalk (donkerblauw) met percentage in elk vat waarvoor een niveaumeting op het scherm staat
+      for (const b of levelBars(app, sk)) { gems.push(b); stage.append(b.el); }
       for (const el of Array.from(svg.querySelectorAll('.port-g[data-to]'))) {
         const to = el.getAttribute('data-to');
         if (to) el.addEventListener('click', () => app.showDisplay(to));
@@ -114,3 +117,47 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
   };
 }
 void h;
+
+
+/** koppelt elk vat aan de dichtstbijzijnde niveaumeting (LI/LIC/LT/LC/LB) op hetzelfde scherm; een beschrijving met de vat-tag wint altijd */
+const LEVEL_RE = /^L(I|IC|T|C|IR|B)-/;
+function levelBars(app: App, sk: Sketch): Gem[] {
+  const vessels = sk.items.filter((i): i is Extract<Item, { t: 'ves' }> => i.t === 'ves');
+  const meas = sk.items.filter((i): i is Extract<Item, { t: 'g' }> => i.t === 'g' && (i.k === 'ai' || i.k === 'pid') && i.x > 0 && LEVEL_RE.test(i.tag));
+  const pairs: { v: number; m: number; score: number }[] = [];
+  vessels.forEach((v, vi) => {
+    const name = v.l.split(' ')[0];
+    meas.forEach((m, mi) => {
+      const desc = app.plant.mod(m.tag)?.description ?? '';
+      const dist = Math.hypot(m.x + 50 - (v.x + v.w / 2), m.y + 12 - (v.y + v.h / 2));
+      if (desc.includes(name)) pairs.push({ v: vi, m: mi, score: 10000 - dist });
+      else if (dist < 260) pairs.push({ v: vi, m: mi, score: -dist });
+    });
+  });
+  pairs.sort((a, b) => b.score - a.score);
+  const usedV = new Set<number>(), usedM = new Set<number>(), out: Gem[] = [];
+  for (const pr of pairs) {
+    if (usedV.has(pr.v) || usedM.has(pr.m)) continue;
+    usedV.add(pr.v); usedM.add(pr.m);
+    const v = vessels[pr.v], tag = meas[pr.m].tag, mod = app.plant.mod(tag);
+    if (!mod) continue;
+    const get = (): { pv: number; lo: number; hi: number } => {
+      if (mod.kind === 'PID') { const p = app.plant.pid(tag); return { pv: p.pv, lo: p.lo, hi: p.hi }; }
+      const a = app.plant.ai(tag); return { pv: a.pv, lo: a.lo, hi: a.hi };
+    };
+    const narrow = v.w < 60, part = v.s === 'cone' || v.s === 'hop' || v.s === 'deg';
+    const top = v.y + v.h * (part ? 0.1 : 0.14), hgt = v.h * (part ? 0.34 : 0.62);
+    const bx = narrow ? v.x + v.w + 4 : v.x + v.w - 18;
+    const fill = h('div', { class: 'vlvl-fill' });
+    const txt = h('div', { class: 'vlvl-txt' });
+    const el = h('div', { class: 'vlvl', title: `${v.l}: level ${tag}`, style: `left:${k(bx)}px;top:${k(top - 60)}px;height:${k(hgt)}px` }, h('div', { class: 'vlvl-bar' }, fill), txt);
+    el.addEventListener('click', () => app.openFaceplate(tag));
+    out.push({ el, refresh: () => {
+      const { pv, lo, hi } = get();
+      const pct = Math.max(0, Math.min(100, ((pv - lo) / (hi - lo || 1)) * 100));
+      fill.style.height = pct + '%';
+      txt.textContent = `${pct.toFixed(1)} %`;
+    } });
+  }
+  return out;
+}
