@@ -56,8 +56,8 @@ const steps: GuideStep[] = [
     why: 'SEQ_INTLK bundelt alle voorwaarden voor een veilige activatie. Zodra hij wegvalt gaat de lopende sequentie automatisch in HOLD.',
     caution: 'CN3 noemt deze controle als eerste stap, maar de droger en de filtercyclus moeten er al staan voor SEQ_INTLK waar kan worden.', watch: ['@SEQ_INTLK', '@BMS_STATE'], ref: 'CN3 "Verify Main Sequence Interlocks"',
     conds: [{ label: 'SEQ_INTLK = 1', ok: (t) => A(t).env.seqIntlk() }] },
-  { id: 'b-fluid', phase: 'B', title: 'Minimale fluidisatiesnelheid met stikstof (Vinit)', screen: 'CRPREP',
-    doit: 'Start in het faceplate van de equipment module SEQ-2001 het commando FLUIDIZE: de luchtklep XSV-20102 sluit, de stikstofklep XSV-20104 opent, FC-20104 volgt (MV-tracking) en FC-20101 wordt CASCADE met SP = Vinit (3,5 cm/s). Wacht tot SY-20101 de Vinit bereikt.',
+  { id: 'b-fluid', phase: 'B', title: 'Minimale fluidisatiesnelheid met stikstof (Vinit)', screen: 'SEQ-2001',
+    doit: 'Druk op het SEQ-2001-scherm (of op CR CAT PREP) de knop FLUIDIZE (N2, Vinit) – hetzelfde als het commando FLUIDIZE in het faceplate van SEQ-2001: de luchtklep XSV-20102 sluit, de stikstofklep XSV-20104 opent, FC-20104 volgt (MV-tracking) en FC-20101 wordt CASCADE met SP = Vinit (3,5 cm/s). Wacht tot SY-20101 de Vinit bereikt.',
     why: 'Zonder minimumstroom door het grid kan katalysator tijdens het laden door de gaten in het grid vallen of ze verstoppen. Stikstof is veilig tegen exotherme reacties van verse katalysator.',
     caution: 'Zonder fluidisatie gaat de oven niet starten (FLUID_LL-trip) en kan XV-20103 niet open.', watch: ['SEQ-2001', 'SY-20101', 'FC-20101', 'FC-20104', 'FZT-20103'], ref: 'CN3 "Establish Minimum Fluidizing Velocity with Nitrogen"',
     conds: [
@@ -124,7 +124,7 @@ const steps: GuideStep[] = [
     ] },
   // ───────────── E · activatiesequentie ─────────────
   { id: 'e-start', phase: 'E', title: 'Activatiesequentie starten (START)', screen: 'SEQ-2001',
-    doit: 'Controleer nogmaals: profiel geladen, batch in R-2001, oven in RUN, SEQ_INTLK = 1, blowback actief. Druk START (HS-20120E). De drie deelsequenties (temperatuur, snelheid, gas) starten tegelijk vanaf de huidige waarden.',
+    doit: 'Controleer nogmaals: profiel geladen, batch in R-2001, oven in RUN, SEQ_INTLK = 1, blowback actief. Open ook de trendgroepen (toolbar) met «Activator: temperatuur», «Activator: gas en oven» en «Activator: filter en inhoud» om de hele cyclus te bewaken. Druk START (HS-20120E). De drie deelsequenties (temperatuur, snelheid, gas) starten tegelijk vanaf de huidige waarden.',
     why: 'Na de start stuurt SEQ-2001 SP\'s naar TCSA-20113 (temperatuur) en 7FFY20101 (snelheid → kg/h lucht of stikstof). Een melding "main temperature is not reached" is aan het begin normaal.',
     watch: ['@SEQ_STATE', '@SEQ_SEG', '@SEQ_VSP', '@SEQ_TSP', 'SY-20101', 'TCSA-20113'], ref: 'CN3 "Start Activation Sequence – START"; OG 3.6 stap 4–7',
     conds: [{ label: 'Sequentie loopt (HL20120E)', ok: (t) => A(t).seq.state === 'RUNNING' }] },

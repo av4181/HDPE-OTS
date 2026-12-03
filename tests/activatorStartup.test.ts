@@ -24,7 +24,7 @@ function operate(profileIdx: 0 | 1) {
       case 'b-profile': dc('HS-20119').sp = profileIdx; press('HS-20120B'); break;
       case 'b-filter': dc('HS-20122').sp = 1; dc('HS-20124').sp = 1; break;
       case 'b-dryer': dc('HS-20166').sp = 1; break;
-      case 'b-fluid': if (pl.em('SEQ-2001').state === 'Idle' || pl.em('SEQ-2001').state === 'Complete') pl.em('SEQ-2001').run('FLUIDIZE'); break;
+      case 'b-fluid': press('HS-20101'); break;
       case 'c-ready': press('HS-20120C'); break;
       case 'c-load': if (act.model.inLoad < 1) press('HS-20100'); break;
       case 'c-charge': dc('XV-20103').casCommand(1); break;

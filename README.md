@@ -253,3 +253,10 @@ Bronnen: 15809-CN1 (BMS), CN2 (filter-blowback), CN3 (sequentie), CN4 (complexe 
 - `@SIGNAAL` in `watch`/`keyTags` toont lampen en waarden van het activatorpakket (bv. `@BMS_STATE`).
 - CN3-aanpassingen: blowback start 10 s na het aanzetten van het filter; na COMPLETE/ABORT gaat de snelheid naar Vinit en wordt XV-20130 alleen vrijgegeven bij SY = Vinit; de regelaar van het niet-actieve fluidisatiegas volgt continu de uitgang van de actieve (MV-tracking), zodat de omschakeling lucht → N₂ geen FLUID_LL-trip meer geeft.
 - Test `tests/activatorStartup.test.ts` voert de hele gids uit voor profiel 1 en profiel 2 (100 % score, geen straffen).
+- Schermknoppen **FLUIDIZE (N2, Vinit)** (HS-20101) en **STOP FLUIDIZATION** (HS-20105) op SEQ-2001 en CR CAT PREP, met statusveld; doen hetzelfde als de commando's FLUIDIZE/STOP_FLUIDIZATION in het faceplate van SEQ-2001.
+- Navigatiebalk: de tabs lopen nu door naar een tweede rij als de balk vol raakt (bv. met de opstartgids) in plaats van af te kappen.
+
+### v0.24 – Trendgroepen voor de activatiecyclus
+- Drie nieuwe trendgroepen: **Activator: temperatuur** (bed PV/SP, middelste en bovenste TC, oven uit, voorverwarmer, snelheid, activatie), **Activator: gas en oven** (N2/lucht, dauwpunt, O2, brandstof, primaire en secundaire lucht, HC) en **Activator: filter en inhoud** (ΔP filters, bedruk, KO-pot, gewichten). Standaardtijdspanne 24 uur.
+- Tijdspanne-keuze uitgebreid met 24 uur; de historian dunt zijn data nu (elk 2e sample, interval verdubbeld) in plaats van oude data weg te gooien, zodat een volledige cyclus van 18–23 uur zichtbaar blijft bij constant geheugen.
+- Scenario U3 verwijst in de laatste stap naar deze trendgroepen.

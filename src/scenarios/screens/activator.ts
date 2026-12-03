@@ -15,7 +15,7 @@ export const catActScreen: Sketch = {
     // ── laden: vaten → J-2001 → S-2001 → R-2001
     V(30, 50, 50, 50, 'Drums', 'box'), ...ln('cat', [80, 75, 150, 75], [], { arr: true }), V(150, 60, 34, 30, 'J-2001', 'box'),
     ...ln('cat', [184, 75, 290, 75, 290, 90], [], { arr: true }), V(260, 90, 60, 80, 'S-2001', 'cone'),
-    ai('WI-20101', 30, 150, 'S-2001 content'), ai('PT-20110', 30, 200, 'S-2001 pressure'), btn('HS-20100', 30, 250, 'LOAD BATCH', 90),
+    ai('WI-20101', 30, 150, 'S-2001 content'), ai('PT-20110', 30, 200, 'S-2001 pressure'), btn('HS-20100', 30, 250, 'LOAD BATCH', 90), btn('HS-20101', 130, 250, 'FLUIDIZE N2', 90),
     ...ln('cat', [290, 170, 290, 210, 480, 210], [{ tag: 'XV-20103', x: 340, y: 210 }], { arr: true }),
     // ── activator R-2001
     V(480, 170, 70, 300, 'R-2001', 'col'),
@@ -53,6 +53,7 @@ export const catActScreen: Sketch = {
 export const seq2001 = L3('SEQ-2001', 'SEQ-2001', 'Catalyst activation sequence SEQ-2001 (profile 1 / profile 2)', [
   Z(30, 40, 480, 320, 'Preparation'),
   sel('HS-20119', 60, 80, 'Activation profile'), btn('HS-20120B', 60, 130, 'SELECT PROFILE', 130), btn('HS-20120C', 60, 170, 'CHARGE READY', 130), btn('HS-20120D', 60, 210, 'LOADING COMPLETE', 130),
+  btn('HS-20101', 350, 80, 'FLUIDIZE (N2, Vinit)', 150), btn('HS-20105', 350, 120, 'STOP FLUIDIZATION', 150), val('FLUID_STATE', 350, 160, 'Fluidization', '', 150),
   led('HL20120B', 230, 134, 'Profile selected'), led('HL20120C', 230, 174, 'Charge ready'), led('HL20120D', 230, 214, 'Loading complete'), led('SEQ_INTLK', 230, 254, 'Sequence interlocks (SEQ_INTLK)'),
   btn('HS-20100', 60, 270, 'LOAD S-2001', 130), sel('HS-20166', 60, 310, 'Air dryer PK-2001 start'),
   Z(530, 40, 540, 320, 'Run'),

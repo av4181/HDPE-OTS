@@ -6,6 +6,7 @@ const mk = () => { const plant = new Plant('T', 3); const act = addActivator(pla
 const run = (plant: Plant, s: number, dt = 0.5) => { for (let i = 0; i < s / dt; i++) plant.tick(dt); };
 const press = (act: ReturnType<typeof addActivator>, tag: string) => { act.env.dc(tag).sp = 1; };
 
+const mk2 = () => { const { plant, act } = mk(); return { plant, act, e: act.env }; };
 const prep = () => {
   const { plant, act } = mk(); const e = act.env;
   e.dc('HS-20166').sp = 1; e.dc('HS-20143').sp = 1; e.dc('C-2001').casCommand(1);
@@ -100,6 +101,16 @@ describe('activator package', () => {
     press(act, 'HS-20120E'); run(plant, 2);
     expect(act.seq.state).toBe('IDLE');
     expect(act.seq.msg).toContain('empty');
+  });
+  it('screen button FLUIDIZE (7HS20101) opens nitrogen and runs FC-20101 in cascade at Vinit', () => {
+    const { plant, act, e } = mk2();
+    e.dc('HS-20166').sp = 1; press(act, 'HS-20120B'); run(plant, 2); act.phys.dew = -62; run(plant, 30);
+    press(act, 'HS-20101'); run(plant, 60);
+    expect(e.dc('XSV-20104').pv).toBe(1);
+    expect(e.dc('XSV-20102').pv).toBe(0);
+    expect(e.pid('FC-20101').actual).toBe('CAS');
+    expect(act.phys.velocity).toBeGreaterThan(3.2);
+    expect(act.sig.FLUID_STATE()).toBeTruthy();
   });
   it('CN3: a blowback cycle starts about 10 s after the filter is switched on', () => {
     const { plant, act, e } = prep();

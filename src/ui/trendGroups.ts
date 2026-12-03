@@ -57,6 +57,30 @@ const startup = (n: 1 | 2): TrendGroup => {
 export const TREND_GROUPS: TrendGroup[] = [
   startup(1), startup(2), reactor(1), reactor(2), feeds(1), feeds(2),
   {
+    id: 'ACT1', title: 'Activator: temperatuur', span: 86400,
+    note: 'Activatiecyclus PK-2002: bedtemperatuur (PV en SP van de sequentie, max. 3 °C afwijking in de houdfase), middelste en bovenste thermokoppel, uitlaat- en voorverwarmertemperatuur, fluidisatiesnelheid en activatiegraad. Het profiel is: opwarmen, houden, afkoelen in lucht tot 300 °C, dan in stikstof tot < 100 °C.',
+    pens: [
+      pv('TCSA-20113', 'Bed T °C', 0, 1000), sp('TCSA-20113', 'Bed SP °C', 0, 1000), ai('TT-20112', 'Bed midden °C', 0, 1000), ai('TT-20101', 'Bed boven °C', 0, 1000),
+      pv('TC-20133', 'Oven uit °C', 0, 1000), ai('TT-20115', 'Voorverw. °C', 0, 1000), ai('SY-20101', 'Snelheid cm/s', 0, 12), ai('XI-20101', 'Activatie %', 0, 100),
+    ],
+  },
+  {
+    id: 'ACT2', title: 'Activator: gas en oven', span: 86400,
+    note: 'Fluidisatiegas (stikstof of lucht: één van de twee loopt, bij omschakeling volgt de andere), dauwpunt en zuurstof, brandstof en verbrandingslucht van de oven F-2002. Totale luchtstroom blijft 3641 Nm³/h (primair + secundair); dauwpunt moet onder −45 °C blijven.',
+    pens: [
+      pv('FC-20101', 'N2 kg/h', 0, 250), pv('FC-20104', 'Lucht kg/h', 0, 250), ai('QT-20101', 'Dauwpunt °C', -110, 20), ai('QT-20102', 'O2 %', 0, 100),
+      pv('FC-20112', 'Gas kg/h', 0, 150), ai('FT-20134', 'Primair Nm³/h', 0, 3500), ai('FT-20144', 'Secundair Nm³/h', 0, 3500), ai('QZT-20136', 'HC %LEL', 0, 100),
+    ],
+  },
+  {
+    id: 'ACT3', title: 'Activator: filter en inhoud', span: 86400,
+    note: 'Drukverschillen over de interne filter S-2002 en de guard filter S-2003, niveau KO-pot V-2002, bedruk en gewichten (S-2001, R-2001, tote bin). Oplopend ΔP wijst op vocht of een slechte blowback; het gewicht in de tote bin moet 85–95 % van de lading zijn.',
+    pens: [
+      ai('PDT-20142', 'ΔP S-2002', 0, 0.015), ai('PDT-20102', 'ΔP S-2003', 0, 0.02), ai('PDI-20126', 'ΔP bed', 0, 0.02), ai('PT-20126', 'Bedruk MPa', 0, 0.1),
+      ai('LI-20102', 'KO-pot %', 0, 100), ai('WI-20101', 'S-2001 kg', 0, 500), ai('WI-20113', 'R-2001 kg', 0, 500), ai('WI-20160', 'Tote bin kg', 0, 500),
+    ],
+  },
+  {
     id: 'COOL', title: 'Koeling R1/R2', span: 3600,
     note: 'Reactietemperatuur wordt geregeld via het koelwater; ΔT tussen in/uit toont de afgevoerde reactiewarmte.',
     pens: [
@@ -119,7 +143,7 @@ export function buildTrendGroups(app: App, start = 'R1'): View {
   let grp = TREND_GROUPS.find((g) => g.id === start) ?? TREND_GROUPS[0];
   const chart = new TrendChart(app, [], { axes: true, height: 260, span: grp.span });
   const spanSel = h('select', { onchange: () => { chart.span = Number(spanSel.value); chart.draw(); } },
-    ...[['300', '5 min'], ['900', '15 min'], ['3600', '1 uur'], ['7200', '2 uur'], ['21600', '6 uur'], ['43200', '12 uur']].map(([v, l]) => h('option', { value: v }, l)));
+    ...[['300', '5 min'], ['900', '15 min'], ['3600', '1 uur'], ['7200', '2 uur'], ['21600', '6 uur'], ['43200', '12 uur'], ['86400', '24 uur']].map(([v, l]) => h('option', { value: v }, l)));
   const note = h('div', { class: 'tg-note' });
   const legend = h('tbody');
   const tabs = h('div', { class: 'penbar' });

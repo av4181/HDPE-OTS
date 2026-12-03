@@ -26,7 +26,8 @@ button { font-family: inherit; }
 /* Live-werkbalk en navigatiebalk */
 .lv-toolbar, .lv-nav { display: flex; align-items: center; gap: 2px; background: var(--bar); padding: 2px 6px; }
 .lv-toolbar { height: 30px; border-bottom: 1px solid var(--line); }
-.lv-nav { height: 30px; }
+.lv-nav { min-height: 30px; align-items: flex-start; padding-top: 3px; padding-bottom: 3px; }
+.lv-nav .lv-btn { flex: none; }
 .lv-btn { background: transparent; border: 1px solid transparent; border-radius: 2px; color: var(--blue); width: 28px; height: 26px; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .lv-btn:hover:not(:disabled) { background: rgba(255,255,255,.55); border-color: var(--line); }
 .lv-btn:disabled { opacity: .4; cursor: default; }
@@ -35,11 +36,11 @@ button { font-family: inherit; }
 .lv-spacer { flex: 1; }
 .lv-dt { color: var(--ink); margin-right: 14px; font-size: 11px; }
 .lv-user { color: var(--ink); font-size: 11px; font-weight: 600; margin-right: 6px; }
-.lv-tabs { display: flex; align-items: stretch; gap: 3px; margin-left: 10px; height: 24px; }
-.lv-setname { align-self: center; color: var(--ink-2); font-size: 11px; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--line); }
-.lv-tab { display: flex; background: var(--tab); border: 1px solid var(--line); border-radius: 2px; }
+.lv-tabs { display: flex; align-items: stretch; flex-wrap: wrap; flex: 1; min-width: 0; gap: 3px; margin-left: 10px; }  /* tabs komen onder elkaar als de balk vol raakt (bv. met de opstartgids) */
+.lv-setname { align-self: center; height: 24px; display: flex; align-items: center; color: var(--ink-2); font-size: 11px; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--line); }
+.lv-tab { display: flex; height: 24px; background: var(--tab); border: 1px solid var(--line); border-radius: 2px; }
 .lv-tab.current { background: var(--tab-on); box-shadow: inset 0 -3px 0 #2f6fd0; }
-.lv-tabmain, .lv-tabarrow { background: transparent; border: 0; color: var(--ink); cursor: pointer; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.lv-tabmain, .lv-tabarrow { white-space: nowrap; background: transparent; border: 0; color: var(--ink); cursor: pointer; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .lv-tabarrow { padding: 0 5px; border-left: 1px solid var(--line); }
 .lv-badge { min-width: 16px; padding: 0 3px; border-radius: 2px; font-size: 10px; font-weight: 700; text-align: center; line-height: 16px; }
 
@@ -262,7 +263,7 @@ button { font-family: inherit; }
 #app[data-theme="silver"] .ots-bar { background: #18202c; }
 #app[data-theme="silver"] .ots-bar .ots-btn, #app[data-theme="silver"] .ots-bar .ots-sel { background: #2b3545; color: #dbe6f7; border-color: #3a475a; }
 #app[data-theme="silver"] .lv-toolbar { background: #e4e9f2; height: 32px; border-bottom: 1px solid #b9c2d3; }
-#app[data-theme="silver"] .lv-nav { background: #d8dfec; height: 30px; border-bottom: 1px solid #b9c2d3; }
+#app[data-theme="silver"] .lv-nav { background: #d8dfec; min-height: 30px; border-bottom: 1px solid #b9c2d3; }
 .lv-tab { background: transparent; border: 0; border-radius: 0; }
 .lv-tab.current { background: #e9edf5; border-radius: 0; box-shadow: none; border: 1px solid #b9c2d3; border-bottom-color: #e9edf5; }
 .lv-badge { min-width: 18px; height: 18px; line-height: 18px; border-radius: 0; padding: 0 2px; }

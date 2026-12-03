@@ -172,6 +172,7 @@ export function addActivator(plant: Plant): ActivatorSystem {
     ['HS-20121B', 'Activation sequence stop / abort 7HS20121B'], ['HS-20120H', 'Catalyst activator unloading complete 7HS20120H'],
     ['HS-20123', 'Internal filter reset 7HS20123'], ['HS-20125', 'Internal filter manual blowback start 7HS20125'],
     ['HS-20100', 'Load catalyst batch into S-2001 (field: drums via ejector J-2001)'],
+    ['HS-20101', 'Establish minimum fluidization with nitrogen (runs SEQ-2001 command FLUIDIZE)'], ['HS-20105', 'Stop the fluidization (runs SEQ-2001 command STOP_FLUIDIZATION; only with an empty activator)'],
   ];
   for (const [t, d] of PBS) sel(t, d, PB_CFG);
   // maak pushbuttons "operator-vriendelijk": enkel via setSp(1)
@@ -338,7 +339,7 @@ export function addActivator(plant: Plant): ActivatorSystem {
     RESET: [{ label: 'Burner reset 7HS20178', enter: () => { bmsRes = bms.pressReset(); }, done: () => true, fail: () => (bmsRes ? null : bms.startMsg), maxTime: 5 }],
   });
   // SEQ-2001: de DCS-stappen van de handmatige voorbereiding (Establish minimum fluidizing velocity with nitrogen)
-  em('SEQ-2001', 'Catalyst activation sequence SEQ-2001 (fluidization preparation; automatic profile via the sequence display)', {
+  const emSeq = em('SEQ-2001', 'Catalyst activation sequence SEQ-2001 (fluidization preparation; automatic profile via the sequence display)', {
     FLUIDIZE: [
       { label: 'Verify sequence interlocks (SEQ_INTLK) and that a profile is selected', done: () => env.seqIntlkBase() && seq.recipeSelected, fail: () => (!seq.recipeSelected ? 'Select the activation profile first (7HS20120B)' : !env.seqIntlkBase() ? 'Sequence interlocks not met' : null), maxTime: 30 },
       { label: 'Close the fluidizing air valve XSV-20102, open the nitrogen valve XSV-20104', enter: () => seq.setFluid(0), done: () => dc['XSV-20102'].pv === 0 && dc['XSV-20104'].pv === 1, maxTime: 30 },
@@ -361,6 +362,9 @@ export function addActivator(plant: Plant): ActivatorSystem {
     filt.update(dt);
     // gebruikersopdracht laden van S-2001
     if (pb('HS-20100')) model.loadVessel(loadBatch());
+    // schermknoppen voor de EM-commando's van SEQ-2001 (zelfde als het faceplate)
+    if (pb('HS-20101')) emSeq.run('FLUIDIZE');
+    if (pb('HS-20105')) emSeq.run('STOP_FLUIDIZATION');
     // vloeistof en transfers
     if (dc['XV-20103'].position > 0.5) model.transfer('load', dt);
     if (dc['XV-20130'].position > 0.5) model.transfer('bed', dt);
@@ -462,6 +466,7 @@ export function addActivator(plant: Plant): ActivatorSystem {
     HL20212: () => model.flameMain && bms.mainEnergized, HL20221: () => bms.state === 'MTFI' || bms.state === 'MFEP', HL20186: () => bms.running, HL20180: () => dc['HS-20180'].sp === 1,
     PURGE_TIME: () => Math.round(bms.purgeRemaining), BMS_STATE: () => bms.state, SEL_LEG: () => bms.selectedLeg,
     HL20276: () => bms.proveFailed,
+    FLUID_STATE: () => { const st = emSeq.state; const a = emSeq.stepLabels.find((x) => x.status === 'active' || x.status === 'failed'); return st === 'Running' || st === 'Failed' ? `${st}: ${a?.label ?? ''}`.slice(0, 60) : st; },
     SEQ_STATE: () => seq.state, SEQ_SEG: () => `${seq.seg + 1} / ${seq.recipe?.segs.length ?? 0}`, SEQ_REC: () => seq.recipeName, SEQ_MSG: () => seq.msg || (seq.holdReasons.join('; ')),
     SEQ_VSP: () => seq.vSp.toFixed(2), SEQ_TSP: () => seq.tSp.toFixed(0), SEQ_ELAP: () => Math.round(seq.elapsed / 60), FIRST_OUT: () => (bms.firstOut ? bms.textOf(bms.firstOut) : '—'),
     BZS20140: () => bms.scannerSees(0), BZS20141: () => bms.scannerSees(1),
