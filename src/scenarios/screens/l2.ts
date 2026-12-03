@@ -203,35 +203,3 @@ export const analScreen: Sketch = {
   ], 30),
 };
 
-/** Cr-katalysatoractivatie (PFD 201, sectie 20): laadvat S-2001, ejector J-2001, activator R-2001 met oven F-2002, afgas E-2001/V-2002/S-2003, blower C-2001, tote bins V-2003A–F */
-export const catActScreen: Sketch = {
-  id: 'CATACT', nav: 'CAT ACTIVATION', title: 'Catalyst activation – activator R-2001, furnace F-2002, loading vessel S-2001, tote bins V-2003A–F', unit: 'CATALYST', w: 1100, h: 780, level: 2, parent: 'CAT',
-  items: shiftY([
-    Z(80, 420, 330, 200, 'Inside building'),
-    // grondstof en laadvat
-    V(130, 320, 50, 50, 'Raw catalyst', 'box'), ...ln('cat', [180, 345, 234, 345], [], { arr: true }),
-    V(234, 330, 32, 40, 'J-2001', 'box'), ...ln('cat', [266, 338, 360, 338, 360, 115, 420, 115, 420, 130], [], { arr: true }),
-    V(390, 130, 60, 80, 'S-2001', 'cone'), ...ln('gas', [450, 150, 520, 150], [], { arr: true }), port(526, 142, 'S-2001 vent (via blowback filter)', 'l'), sel('HS-20010', 480, 180, 'S-2001 blowback sequence'),
-    ...ln('cat', [420, 210, 420, 250, 560, 250], [{ tag: 'UZV-20020', x: 420, y: 230 }], { arr: true }),
-    // activator R-2001 + oven F-2002
-    V(560, 170, 60, 330, 'R-2001', 'col'), ai('TI-20021', 500, 300, 'Bed temperature top'), ai('TI-20022', 500, 400, 'Bed temperature bottom'),
-    V(690, 190, 60, 40, 'S-2002', 'box'), ai('PDI-20023', 690, 245, 'S-2002 differential pressure'), sel('HS-20041', 790, 245, 'S-2002 blowback sequence'),
-    V(640, 470, 150, 70, 'F-2002', 'box'), ...ln('gas', [620, 490, 640, 490], [], { arr: true }),
-    pic('TIC-20020', 700, 420, 'Activator temperature'), port(1000, 505, 'FG (fuel gas)', 'l'), ...ln('gas', [966, 513, 790, 513], [{ tag: 'TIC-20020', cv: 'TIC-20020', l: 'TCV-20020', x: 880, y: 513 }], { arr: true }),
-    // afgas: E-2001 → V-2002 → S-2003 → atmosfeer
-    ...ln('gas', [590, 170, 590, 110, 684, 110]), HX(700, 110, 'E-2001'), ...ln('gas', [716, 110, 860, 110], [], { arr: true }),
-    V(860, 80, 50, 70, 'V-2002', 'cone'), ...ln('gas', [910, 110, 980, 110]), V(980, 80, 40, 60, 'S-2003', 'tank'),
-    ...ln('gas', [1020, 110, 1070, 110, 1070, 40], [], { arr: true }), port(1036, 32, 'ATM at safe location', 'l'), ai('TI-20024', 900, 40, 'Offgas temperature'),
-    // lucht- en stikstofvoeding
-    port(4, 472, 'LPA (low pressure air)', 'r'), ...ln('gas', [38, 480, 100, 480]), V(100, 450, 90, 60, 'PK-2001', 'box'), ai('QI-20011', 160, 540, 'Dryer outlet dew point'),
-    ...ln('gas', [190, 480, 560, 480], [{ tag: 'FIC-20011', cv: 'FIC-20011', l: 'FCV-20011', x: 340, y: 480 }], { arr: true }), pic('FIC-20011', 372, 428, 'Activation air flow'),
-    ...ln('gas', [250, 480, 250, 370], [{ tag: 'UZV-20030', x: 250, y: 405 }], { arr: true }),
-    port(4, 570, 'MNP (medium pressure N2)', 'r'), ...ln('n2', [38, 578, 420, 578, 420, 480], [{ tag: 'FIC-20012', cv: 'FIC-20012', l: 'FCV-20012', x: 250, y: 578 }], { arr: true }), pic('FIC-20012', 282, 520, 'Activation N2 flow'),
-    // blower C-2001 → oven
-    port(700, 622, 'Ambient air', 'r'), ...ln('gas', [734, 630, 866, 630]), CO(900, 630, 'C-2001'), mot('HS-20001', 900, 680),
-    ...ln('gas', [916, 630, 960, 630, 960, 580, 710, 580, 710, 540], [{ tag: 'FIC-20013', cv: 'FIC-20013', l: 'FCV-20013', x: 835, y: 580 }], { arr: true }), pic('FIC-20013', 868, 535, 'Combustion air flow'),
-    // geactiveerde katalysator naar de Cr-tote bins
-    ...ln('cat', [590, 500, 590, 690], [{ tag: 'UZV-20060', x: 590, y: 550 }, { tag: 'UZV-20061', x: 590, y: 620 }], { arr: true }),
-    V(540, 690, 100, 60, 'V-2003A to F', 'hop'), ai('WI-20060', 680, 700, 'Tote bin weight'),
-  ], 30),
-};

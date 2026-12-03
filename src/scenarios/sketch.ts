@@ -20,6 +20,12 @@ export type Item =
   | { t: 'tile'; x: number; y: number; w: number; h: number; l: string; sub?: string; to: string }
   | { t: 'txt'; x: number; y: number; l: string; c?: string }
   | { t: 'zone'; x: number; y: number; w: number; h: number; l?: string }
+  /** signaallamp (BMS-HMI): k = sleutel in act.sig; c = kleur bij waarde waar (g groen, r rood, a amber, w wit) */
+  | { t: 'led'; k: string; x: number; y: number; l: string; c?: 'g' | 'r' | 'a' | 'w' }
+  /** waardeveld (tekst of getal) uit act.sig */
+  | { t: 'val'; k: string; x: number; y: number; l: string; u?: string; w?: number }
+  /** drukknop: schrijft SP=1 naar het apparaat (puls) */
+  | { t: 'btn'; tag: string; x: number; y: number; l: string; w?: number }
   | { t: 'g'; k: GemKind; tag: string; x: number; y: number; ref?: string; l?: string; v?: boolean; d?: string };
 
 export interface Sketch { id: string; nav: string; title: string; unit: string; w: number; h: number; items: Item[]; level?: 2 | 3; parent?: string }
@@ -42,6 +48,9 @@ export const pic = (tag: string, x: number, y: number, d?: string): Item => ({ t
 export const xv = (tag: string, x: number, y: number, v = false, d?: string): Item => ({ t: 'g', k: 'xv', tag, x, y, v, d });
 export const mot = (tag: string, x: number, y: number, d?: string): Item => ({ t: 'g', k: 'mot', tag, x, y, d });
 export const sel = (tag: string, x: number, y: number, d?: string): Item => ({ t: 'g', k: 'sel', tag, x, y, d });
+export const led = (k: string, x: number, y: number, l: string, c: 'g' | 'r' | 'a' | 'w' = 'g'): Item => ({ t: 'led', k, x, y, l, c });
+export const val = (k: string, x: number, y: number, l: string, u?: string, w?: number): Item => ({ t: 'val', k, x, y, l, u, w });
+export const btn = (tag: string, x: number, y: number, l: string, w?: number): Item => ({ t: 'btn', tag, x, y, l, w });
 /** regelklep die de OP van een bestaande regelaar toont */
 export const cv = (ref: string, x: number, y: number, l: string): Item => ({ t: 'g', k: 'cv', tag: ref, x, y, ref, l });
 
@@ -106,7 +115,7 @@ export function addSketchModules(plant: Plant, sketches: Sketch[], opts: { cfg?:
       mods.push(it.tag);
     }
     const ex = plant.units.find((u) => u.tag === sk.unit);
-    if (ex) ex.modules.push(...mods);
+    if (ex) ex.modules.push(...mods.filter((m) => !ex.modules.includes(m)));
     else plant.units.push({ tag: sk.unit, description: sk.title, area: ctx.area, modules: mods });
   }
 }

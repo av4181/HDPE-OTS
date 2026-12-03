@@ -394,3 +394,43 @@ button { font-family: inherit; }
 .mfp-barfill { position: absolute; left: 0; right: 0; background: #8ea4c8; }
 .mfp-bartxt { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font: 600 12px 'Segoe UI', Arial; color: #1b2a4a; }
 .mfp-alhead { display: flex; gap: 24px; font-size: 11px; font-weight: 700; border-top: 1px solid #c4cada; padding-top: 2px; }
+
+.sig-led { position: absolute; display: flex; align-items: center; gap: 5px; font: 11px/14px Arial, sans-serif; color: #1a1a1a; white-space: nowrap; z-index: 2; }
+.sig-lamp { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #555; background: #cfd3d8; display: inline-block; }
+.sig-lamp.sl-g.on { background: #22b24c; } .sig-lamp.sl-r.on { background: #e02424; } .sig-lamp.sl-a.on { background: #f0a500; } .sig-lamp.sl-w.on { background: #fff; box-shadow: 0 0 3px #888; }
+.sig-val { position: absolute; display: flex; gap: 6px; align-items: center; font: 11px/16px Arial, sans-serif; background: #eef1f5; border: 1px solid #8a94a6; padding: 1px 6px; z-index: 2; }
+.sig-val .sig-v { min-width: 38px; text-align: right; font-family: Consolas, monospace; } .sig-val em { font-style: normal; color: #556; }
+.sig-btn { position: absolute; z-index: 2; font: bold 11px Arial, sans-serif; padding: 3px 8px; background: #dfe5ee; border: 2px outset #fff; cursor: pointer; min-width: 70px; }
+.sig-btn:active { border-style: inset; }
+
+/* BMS-HMI (15809-HMI-01): grijs vendorscherm */
+.stage.bmsh { background: linear-gradient(#a9a9a9, #bdbdbd); font-family: Arial, sans-serif; color: #000; }
+.bmsh-svg { position: absolute; left: 0; top: 0; }
+.bmsh .bmsh-t, .bmsh .bmsh-d, .bmsh .bmsh-title, .bmsh .bmsh-l, .bmsh .bmsh-hd, .bmsh .bmsh-blue { position: absolute; white-space: pre; font-size: 17px; line-height: 20px; }
+.bmsh .bmsh-t { font-weight: bold; font-size: 17px; } .bmsh .bmsh-d { font-size: 16px; } .bmsh .bmsh-title { font-weight: bold; font-size: 18px; white-space: normal; }
+.bmsh .bmsh-l { font-size: 15px; } .bmsh .bmsh-hd { font-weight: bold; font-size: 17px; } .bmsh .bmsh-blue { color: #1a3fb0; font-size: 14px; }
+.bmsh-ban { position: absolute; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; border: 1px solid #777; }
+.bmsh-ban.ok { background: #28b43c; } .bmsh-ban.bad { background: #ee2a2a; }
+.bmsh-nav { position: absolute; font: 15px Arial, sans-serif; line-height: 17px; padding: 0 4px; color: #111; cursor: pointer; background: linear-gradient(#fafafa, #d0d0d0); border: 1px solid #8d8d8d; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.bmsh-nav.cur { background: linear-gradient(#e8e8e8, #c0c0c0); } .bmsh-nav:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.4); }
+.bmsh-lamp { position: absolute; display: block; border: 1px solid #333; box-sizing: border-box; } .bmsh-lamp.g { background: #29c24a; } .bmsh-lamp.r { background: #e6261f; }
+.bmsh-tag { position: absolute; background: #1c1c1c; color: #fff; font-size: 14px; line-height: 17px; padding: 0 4px; white-space: nowrap; }
+.bmsh-val { position: absolute; height: 20px; background: linear-gradient(#8c8c8c, #5e5e5e); color: #fff; font: 13px Consolas, monospace; line-height: 20px; text-align: center; border: 1px solid #444; cursor: pointer; }
+.bmsh-warn { position: absolute; color: #f0a500; font-size: 22px; line-height: 22px; text-shadow: 0 0 1px #000; }
+.bmsh-pipe { fill: none; stroke: #111; stroke-width: 3.2px; } .bmsh-pipe.y { stroke: #f2e600; stroke-width: 3.6px; } .bmsh-pipe.w { stroke: #fff; stroke-width: 2.4px; }
+.bmsh-arr { fill: #111; } .bmsh-arr.w { fill: #fff; } .bmsh-arr.y { fill: #f2e600; }
+.bmsh-vessel { fill: #d4d4d4; stroke: #444; stroke-width: 1.5px; }
+.bmsh-circ { fill: #cfcfcf; stroke: #333; stroke-width: 1.5px; } .bmsh-bt { font-size: 10.5px; fill: #111; } .bmsh-bub { cursor: pointer; } .bmsh-bub:hover .bmsh-circ { fill: #fff; }
+.bmsh-valve { cursor: pointer; } .bmsh-vb { fill: #29c24a; stroke: #144; stroke-width: 1px; } .bmsh-valve.open .bmsh-vb { fill: #e6261f; } .bmsh-valve.mid .bmsh-vb { fill: #f0a500; } .bmsh-act { fill: #e8e8e8; stroke: #333; }
+.bmsh-flame { fill: #777; } .bmsh-flame.on { fill: #ff7a00; }
+.bmsh-fan { fill: #e6261f; stroke: #511; stroke-width: 2px; cursor: pointer; } .bmsh-fan.run { fill: #29c24a; }
+.bmsh-sq rect { fill: #e8e8e8; stroke: #222; } .bmsh-sq.on rect { fill: #29c24a; }
+.bmsh-purge { position: absolute; background: #3a3a3a; color: #fff; text-align: center; font-size: 15px; padding-top: 6px; box-sizing: border-box; } .bmsh-purge .v { font-size: 17px; margin-top: 4px; }
+.bmsh-purgev { position: absolute; background: #1c1c1c; color: #fff; font: 14px Consolas, monospace; padding: 0 6px; }
+.bmsh-sel { position: absolute; background: #d0d0d0; border: 1px solid #888; font-size: 14px; text-align: center; display: flex; align-items: center; justify-content: center; line-height: 16px; }
+.bmsh-box { position: absolute; background: #bfbfbf; border: 2px solid #fff; box-sizing: border-box; font-size: 13.5px; text-align: center; display: flex; align-items: center; justify-content: center; line-height: 16px; white-space: pre-line; }
+.bmsh-box.act { background: #35c24f; } .bmsh-box.ml { font-size: 12.5px; line-height: 14px; }
+.bmsh-fail { position: absolute; background: #d0d0d0; color: #d0d0d0; font-size: 13px; text-align: center; } .bmsh-fail.on { background: #ee2a2a; color: #fff; }
+.bmsh-pass { position: absolute; background: #a9a9a9; color: #a9a9a9; font-size: 13px; padding: 1px 12px; } .bmsh-pass.on { background: #35c24f; color: #000; }
+.bmsh-alm { position: absolute; background: #7a1315; border: 2px solid #4a0a0c; overflow: auto; color: #fff; }
+.bmsh-alm table { width: 100%; color: #fff; font-size: 14px; } .bmsh-alm tr { background: transparent; }

@@ -1,6 +1,8 @@
 import { killScreen, t3001Screen, pk5001Screen, gearScreen, pelletScreen, lpsrScreen } from '../../scenarios/screens/l3';
-import { catActScreen, treatScreen, analScreen, hpsrScreen, lpsrcScreen, lsrScreen, sflScreen, solvScreen } from '../../scenarios/screens/l2';
+import { treatScreen, analScreen, hpsrScreen, lpsrcScreen, lsrScreen, sflScreen, solvScreen } from '../../scenarios/screens/l2';
 import { lpsr2Screen, lpsr1Screen, lprecScreen, lirScreen, hpcondScreen, hprecScreen } from '../../scenarios/screens/solvent';
+import { ACT_SKETCHES } from '../../scenarios/screens/activator';
+import { BMS_L3_DISPLAYS } from './bmsHmi';
 import { sketchDisplay } from '../sketchDisplay';
 import { withFilterPanel, withGcPanel, withSamplePanel } from '../gcPanel';
 
@@ -12,7 +14,6 @@ export const solventRecoveryDisplay = sketchDisplay(solvScreen);
 export const lsrRecoveryDisplay = sketchDisplay(lsrScreen);
 export const analyzerDisplay = withGcPanel(sketchDisplay(analScreen));
 export const treatersDisplay = sketchDisplay(treatScreen);
-export const catActivationDisplay = sketchDisplay(catActScreen);
 
 export const killDisplay = sketchDisplay(killScreen);
 export const t3001Display = sketchDisplay(t3001Screen);
@@ -26,3 +27,7 @@ export const lprecDisplay = sketchDisplay(lprecScreen);
 export const lirDisplay = sketchDisplay(lirScreen);
 export const hpcondDisplay = sketchDisplay(hpcondScreen);
 export const hprecDisplay = sketchDisplay(hprecScreen);
+
+/** catalyst activator: L2 + L3-schermen (BMS-HMI, SEQ-2001); het alarmscherm is in activatorDisplays.ts uitgebreid met een tabel */
+export const catActivationDisplay = sketchDisplay(ACT_SKETCHES[0]);
+export const ACT_L3_DISPLAYS = [...ACT_SKETCHES.slice(1).map((k) => sketchDisplay(k)), ...BMS_L3_DISPLAYS];

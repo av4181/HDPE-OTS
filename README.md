@@ -225,3 +225,22 @@ Opmerkingen
 - L2 LP SEPARATION is een overzicht met klikbare tegels (nieuw itemtype `TILE`) naar de L3-schermen en de bestaande detailschermen.
 - Pomp/motor-faceplate zoals DeltaV Live: STOP/START, LOCAL/REMOTE, Current/Speed, AUTO/CAS, Modelock Override, Device/Operation/Failure State, Reset, Owned by/Unit, trendbalk, Ack/Alarm/Help. LOCAL negeert operator- en CAS-commando's; Modelock Override laat bediening in CAS toe.
 - Let op: instrumentwaarden op deze schermen zijn nog niet aan een procesmodel gekoppeld (constante placeholders).
+
+## v0.21 – Burner-model (K-Spice Burner Module Reference)
+- `src/model/burner.ts`: stoichiometrie (λ, CO-vorming), onderste stookwaarde, enthalpie als integraal van cp(T), energiebalans van de kamer (quasi-stationair of dynamisch), wandbalans, convectie + WSGG-straling, pilot/flameout. Elke formule verwijst naar de vergelijking in het PDF; de commentaren leggen uit hoe integralen/differentiaalvergelijkingen in code worden omgezet (primitieve functie, expliciete Euler, bisectie).
+- `tests/burner.test.ts`: o.a. adiabatische vlamtemperatuur CH4/lucht λ=1 = 2051 °C (PDF: 2052 °C).
+- Nog niet aan de plant gekoppeld. Voorgestelde koppeling: FLARE-scherm (thermal oxidizer / flare-tip) via een procesmodule in `src/scenarios` (zoals surgeTank.ts), die de ontluchtingsstromen van de plant verzamelt en door `Burner` stuurt.
+
+## v0.22 (v29) – Catalyst activator PK-2002 (R-2001, F-2002, BMS, SEQ-2001/2002)
+Bronnen: 15809-CN1 (BMS), CN2 (filter-blowback), CN3 (sequentie), CN4 (complexe lussen), ALS-01 (alarm-/setpointlijst), HMI-01 (BMS-schermen), Ineos Chapter 3.
+- **Model** `src/model/activator.ts`: oven = Burner (v28) met secundaire lucht, preheater (ε-NTU), annulus, bed (lumped ODE), filtervervuiling (dx/dt = k·v²), Cr³⁺→Cr⁶⁺-activering (Arrhenius), vochtinhoud en KO-pot.
+- **BMS** `src/scenarios/activatorBms.ts`: IDLE → PURGE_POS → PURGE (125 s) → valve proving leg A/B (7 stappen) → LOWFIRE → PTFI/PFEP → MTFI/MFEP → RUN, 18 trips met first-out, N2-nuitspoeling.
+- **Sequenties** `activatorSeq.ts`: SEQ-2001 (3 parallelle deelsequenties: temperatuur-, snelheids- en gasramp; 2 profielen × 6 segmenten; hold-voorwaarden, resume, stop) en SEQ-2002 (4-kleps blowback met override-timer).
+- **Regelaars** (CN4): TCSA-20113 → TC-20133 → FC-20112 met lead/lag-lucht FCA-20134/20144, fluidisatie FC-20101 (N2) / FC-20104 (lucht).
+- **Schermen**: 1 L2 (`CATACT`, vervangt de oude placeholder) + L3: `BMS-MAIN`, `BMS-GAS`, `BMS-ILK`, `BMS-START` (flow chart), `BMS-PROVE` (flow chart), `BMS-ALM` (alarmtabel) en `SEQ-2001`. Nieuwe sketch-items: `led`, `val`, `btn` (waarden uit `act.sig`).
+- **Malfuncties** (`act.mal`): pilotFail, scanner, leak per klep, fuelSupplyLow, fanTrip, hcLel, dryerFail, n2Loss, fluidBlock, s2001P, tcDrift.
+- **Afwijkingen / aannames**: Tinit = 92,5 °C afgeleid; CN3 noemt lucht waar Unipetrol handmatig N2 in de ramps gebruikt (CN3 gevolgd); pilot blijft aan na PFEP; HS-tagnamen in de documenten zijn niet overal consistent; UA-, C- en lekwaarden en de purge/low-fire-kleppositie zijn schattingen; %O2-schaal 100 = lucht. CRPREP bevat nog een dubbele (placeholder) activatiefunctie.
+
+### v0.22b – HMI-conforme BMS-schermen en CR CAT PREP
+- **CRPREP** ("CR CAT PREP") is nu het ene L2-scherm van de activator (de oude dubbele placeholder met twee treinen en het tabblad CATACT zijn verwijderd). Tegels naar BMS en SEQ-2001.
+- **L3 BMS-schermen** (`src/ui/screens/bmsHmi.ts`) volgen de plaatsing van 15809-HMI-01: Main, Furnace Gas Train, Interlocks (FO/T/P), Start Sequence, Valve Proving en Alarms met de linker navigatiekolom en de System Healthy/Failure-banner. Bellen en kleppen openen het faceplate. De Czech/English-knoppen zijn nog niet functioneel.

@@ -1,5 +1,5 @@
 import type { App } from './app';
-import { h, makeStage, s } from './dom';
+import { h, makeStage, s, toast } from './dom';
 import { aiGem, controlValveGem, lineControlValveGem, lineValveGem, motorGem, pidGem, selectorGem, valveGem, type Gem } from './gems';
 import type { DisplayDef } from './displays';
 import type { Item, Sketch } from '../scenarios/sketch';
@@ -91,6 +91,7 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
       for (const t of order) for (const it of sk.items) if (it.t === t) grp.append(...shape(it, sk.w));
       svg.append(grp);
       for (const it of sk.items) {
+        if (it.t === 'led' || it.t === 'val' || it.t === 'btn') { const sg = sigGem(app, it, k(it.x), k(it.y - 60)); gems.push(sg); stage.append(sg.el); continue; }
         if (it.t !== 'g') continue;
         const x = k(it.x), y = k(it.y - 60);
         let g: Gem;
@@ -123,6 +124,24 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
   };
 }
 void h;
+
+/** BMS-HMI-elementen: lamp, waardeveld en drukknop op basis van app.cat.act.sig */
+function sigGem(app: App, it: Extract<Item, { t: 'led' | 'val' | 'btn' }>, x: number, y: number): Gem {
+  const act = app.cat.act;
+  if (it.t === 'led') {
+    const lamp = h('i', { class: `sig-lamp sl-${it.c ?? 'g'}` });
+    const el = h('div', { class: 'sig-led', style: `left:${x}px;top:${y}px` }, lamp, h('span', null, it.l));
+    return { el, refresh: () => { const f = act.sig[it.k]; lamp.classList.toggle('on', !!(f && f())); } };
+  }
+  if (it.t === 'val') {
+    const v = h('b', { class: 'sig-v' });
+    const el = h('div', { class: 'sig-val', style: `left:${x}px;top:${y}px;${it.w ? `width:${it.w}px` : ''}` }, h('span', null, it.l), v, it.u ? h('em', null, it.u) : '');
+    return { el, refresh: () => { const f = act.sig[it.k]; v.textContent = f ? String(f()) : '—'; } };
+  }
+  const b = h('button', { class: 'sig-btn', style: `left:${x}px;top:${y}px;${it.w ? `width:${it.w}px` : ''}`, title: it.tag }, it.l);
+  b.addEventListener('click', () => { const r = app.plant.dc(it.tag).setSp(1); if (!r.ok) toast(r.reason ?? 'Refused', 'error'); });
+  return { el: b, refresh: () => undefined };
+}
 
 
 /** koppelt elk vat aan de dichtstbijzijnde niveaumeting (LI/LIC/LT/LC/LB) op hetzelfde scherm; een beschrijving met de vat-tag wint altijd */

@@ -7,6 +7,7 @@ import { Plant } from '../dcs/plant';
 import { CataCalc, CatalystProcess, RHO_LIR, type CataType, type PotValves } from './catalystProcess';
 import { addStaticSections } from './hdpeStatic';
 import { addSketchModules } from './sketch';
+import { addActivator, type ActivatorSystem } from './activator';
 import { addDegasser, degasValveCfg } from './degasser';
 import { SKETCHES } from './screens';
 import type { ReactorProcess } from './reactorProcess';
@@ -30,6 +31,8 @@ export const SEQ_DEFAULTS = (): SeqPar => ({
 
 export interface Catalyst {
   plant: Plant;
+  /** catalyst activator package PK-2002 (R-2001, F-2002 + BMS, SEQ-2001/2002) */
+  act: ActivatorSystem;
   rx: [ReactorProcess, ReactorProcess];
   cool: import('./surgeTank').CoolingSystem;
   cl: import('./coolingLoop').CoolingControl;
@@ -398,6 +401,7 @@ export function buildCatalyst(seed = 7): Catalyst {
   const sample = addSampleFlashers(plant, [() => dc['P-3001'].pv === 1, () => dc['P-3002'].pv === 1], ['SEQ-4052', 'SEQ-4152']);
   startup.sampleOk = [() => !startup.active || sample[0].ok(), () => !startup.active || sample[1].ok()];
   const filters = addFilterSequences(plant);
+  const act = addActivator(plant);
   addSketchModules(plant, SKETCHES, { cfg: degasValveCfg });
   filters.forEach((f) => f.seq.run('START'));
   sample.forEach((l) => l.seq.run('START')); // "the sequence runs all the time during production"
@@ -409,5 +413,5 @@ export function buildCatalyst(seed = 7): Catalyst {
   plant.journal.records.length = 0;
   plant.historian.sample(plant.clock.now());
   const chargeDayTank = (t: CataType): void => { P.chargeDayTank(t); };
-  return { sample, filters, plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, startup, ui, chargeDayTank, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
+  return { act, sample, filters, plant, rx, cool, cl, degas, process: P, calc, ce, dc, seq, par, repeat, tea, startup, ui, chargeDayTank, startSeq, stopSeq, abortSeq, holdSeq, restartStep, answerWet, pureEstimate };
 }
