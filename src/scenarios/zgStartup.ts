@@ -42,9 +42,9 @@ const steps: GuideStep[] = [
     watch: ['LI-40001'], ref: 'OG stap 1–2, 8',
   },
   {
-    id: 'a-v5001', phase: 'A', title: 'Vrij volume in LSR-tank V-5001', confirm: true, screen: 'LSR',
-    doit: 'Controleer het niveau van de LSR-tank V-5001 (max. ca. 40 % bij opstart) en laat een monster LSR op watergehalte analyseren.',
-    why: 'Bij de opstart verdwijnt isobutaan uit de reactoren naar V-5001 (het poeder neemt de plaats in). Is de tank te vol, dan loopt hij over of moet de voeding gestopt worden. Water in het solvent vergiftigt de Ziegler-katalysator en reageert heftig met TEAL.',
+    id: 'a-v5001', phase: 'A', title: 'Vrij volume in LSR-tank D-5001', confirm: true, screen: 'LSR',
+    doit: 'Controleer het niveau van de LSR-tank D-5001 (max. ca. 40 % bij opstart) en laat een monster LSR op watergehalte analyseren.',
+    why: 'Bij de opstart verdwijnt isobutaan uit de reactoren naar D-5001 (het poeder neemt de plaats in). Is de tank te vol, dan loopt hij over of moet de voeding gestopt worden. Water in het solvent vergiftigt de Ziegler-katalysator en reageert heftig met TEAL.',
     ref: 'OG stap 9–10',
   },
   {
@@ -296,7 +296,7 @@ const steps: GuideStep[] = [
   },
   {
     id: 'e-hex', phase: 'E', title: 'Hexaanverwijdering en HSR-scrubber', confirm: true, screen: 'SOLV',
-    doit: 'Start de hexaan-/zware-componentenkolom C-5004 als het hexaanniveau stijgt, controleer de HSR-scrubber (HSR-vraag en refluxflow) en let op het niveau van V-5001 (isobutaan uit de reactoren).',
+    doit: 'Start de hexaan-/zware-componentenkolom C-5004 als het hexaanniveau stijgt, controleer de HSR-scrubber (HSR-vraag en refluxflow) en let op het niveau van D-5001 (isobutaan uit de reactoren).',
     why: 'In bedrijf neemt de hexaanconcentratie in de recycle toe: zonder verwijdering wordt het solvent “zwaarder” en verandert de reactorsamenstelling. De HSR-scrubber houdt de zware componenten uit de gasrecycle.',
     ref: 'OG stap 68, 72, 82; slide',
   },

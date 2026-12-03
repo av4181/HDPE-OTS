@@ -219,3 +219,9 @@ Opmerkingen
 ## v0.19 (v26)
 - Sketchschermen: donkerblauwe niveaubalk met percentage in elk vat waarvoor een LI/LIC/LT op het scherm staat (o.a. V-5001); klik opent het faceplate.
 - Hydrocyclones: overloop FIC-30181/30281 volgt nu 70 % van de echte HSR+LSR-voeding van R-3001/R-3002; PI-30181/30281 volgt de flow. Spoelflows (FIC-30202/30212), QI en verwarmers blijven placeholders.
+
+## v0.20 (v27)
+- Solvent recovery: zes nieuwe L3-schermen naar de DeltaV Live-schermen (LPSR COND 1/2, LP RECOVERY, LIR COLUMNS, HP CONDENSATION, HP RECOVERY) in `src/scenarios/screens/solvent.ts`. Equipmenttags zonder "52-"-prefix; instrumenttags als 52PC500270A → PIC-50270A. Vaten V-5001/V-5005/V-5002 heten overal D-5001/D-5005/D-5002.
+- L2 LP SEPARATION is een overzicht met klikbare tegels (nieuw itemtype `TILE`) naar de L3-schermen en de bestaande detailschermen.
+- Pomp/motor-faceplate zoals DeltaV Live: STOP/START, LOCAL/REMOTE, Current/Speed, AUTO/CAS, Modelock Override, Device/Operation/Failure State, Reset, Owned by/Unit, trendbalk, Ack/Alarm/Help. LOCAL negeert operator- en CAS-commando's; Modelock Override laat bediening in CAS toe.
+- Let op: instrumentwaarden op deze schermen zijn nog niet aan een procesmodel gekoppeld (constante placeholders).

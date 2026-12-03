@@ -1,5 +1,6 @@
 import { killScreen, t3001Screen, pk5001Screen, gearScreen, pelletScreen, lpsrScreen } from '../../scenarios/screens/l3';
 import { catActScreen, treatScreen, analScreen, hpsrScreen, lpsrcScreen, lsrScreen, sflScreen, solvScreen } from '../../scenarios/screens/l2';
+import { lpsr2Screen, lpsr1Screen, lprecScreen, lirScreen, hpcondScreen, hprecScreen } from '../../scenarios/screens/solvent';
 import { sketchDisplay } from '../sketchDisplay';
 import { withFilterPanel, withGcPanel, withSamplePanel } from '../gcPanel';
 
@@ -19,3 +20,9 @@ export const pk5001Display = sketchDisplay(pk5001Screen);
 export const gearDisplay = sketchDisplay(gearScreen);
 export const pelletDisplay = sketchDisplay(pelletScreen);
 export const lpsrDisplay = sketchDisplay(lpsrScreen);
+export const lpsr2Display = sketchDisplay(lpsr2Screen);
+export const lpsr1Display = sketchDisplay(lpsr1Screen);
+export const lprecDisplay = sketchDisplay(lprecScreen);
+export const lirDisplay = sketchDisplay(lirScreen);
+export const hpcondDisplay = sketchDisplay(hpcondScreen);
+export const hprecDisplay = sketchDisplay(hprecScreen);

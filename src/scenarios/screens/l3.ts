@@ -117,18 +117,18 @@ export const pelletScreen: Sketch = {
   ], 40),
 };
 
-/** LPSR-systeem rond V-5005 (L3): guard filters S-5002A/B, compressor K-5001, koeler E-5008, condensaatvat V-5005, pomp P-5005 en kolom C-5003. */
+/** LPSR-systeem rond D-5005 (L3): guard filters S-5002A/B, compressor K-5001, koeler E-5008, condensaatvat D-5005, pomp P-5005 en kolom C-5003. */
 export const lpsrScreen: Sketch = {
-  id: 'LPSR', nav: 'LPSR SYSTEM', title: 'LPSR system – V-5005 condensate separator, K-5001, E-5008, P-5005 and C-5003', unit: 'LPSRC', w: 1240, h: 700, level: 3, parent: 'LPSRC',
+  id: 'LPSR', nav: 'LPSR SYSTEM', title: 'LPSR system – D-5005 condensate separator, K-5001, E-5008, P-5005 and C-5003', unit: 'LPSRC', w: 1240, h: 700, level: 3, parent: 'LPSRC',
   items: shiftY([
     port(6, 112, 'LPSR gas from PK-5002', 'r', 'LPSRC'), ...ln('gas', [40, 120, 320, 120], [{ tag: 'UZV-50501', x: 110, y: 120 }], { arr: false }),
     ...filterPair(260, 120, ['S-5002A', 'S-5002B'], { inl: ['UZV-50502A', 'UZV-50502B'], out: ['UZV-50503A', 'UZV-50503B'], pdi: ['PDI-50503A', 'PDI-50503B'] }),
     ...ln('gas', [260, 310, 260, 350, 330, 350]), CO(346, 350, 'K-5001'), ...ln('gas', [360, 350, 440, 350, 440, 200, 480, 200]),
-    HX(496, 200, 'E-5008'), ...ln('gas', [512, 200, 600, 200]), V(600, 150, 70, 150, 'V-5005', 'tank'),
-    ai('PI-50065', 690, 160, 'V-5005 pressure'), ai('TI-50066', 690, 200), pic('LIC-50060', 690, 240, 'V-5005 level'),
+    HX(496, 200, 'E-5008'), ...ln('gas', [512, 200, 600, 200]), V(600, 150, 70, 150, 'D-5005', 'tank'),
+    ai('PI-50065', 690, 160, 'D-5005 pressure'), ai('TI-50066', 690, 200), pic('LIC-50060', 690, 240, 'D-5005 level'),
     // overhead met drukregeling
     ...ln('gas', [635, 150, 635, 100, 860, 100], [{ tag: 'PIC-50064', cv: 'PIC-50064', l: 'PCV-50064', x: 740, y: 100 }], { arr: true }), port(866, 92, 'To flare / sweep gas', 'l', 'LPSRC'),
-    pic('PIC-50064', 760, 120, 'V-5005 overhead pressure'), pic('PIC-50090', 880, 160, 'Compressor suction pressure'),
+    pic('PIC-50064', 760, 120, 'D-5005 overhead pressure'), pic('PIC-50090', 880, 160, 'Compressor suction pressure'),
     // bodemproduct: P-5005 naar C-5003
     ...ln('hc', [635, 300, 635, 400, 560, 400], [{ tag: 'LIC-50060', cv: 'LIC-50060', l: 'LCV-50060', x: 635, y: 350 }]), PU(540, 400, 'P-5005'), mot('HS-50005', 520, 440),
     ...ln('hc', [524, 400, 330, 400], [], {}), V(250, 390, 80, 150, 'C-5003', 'col'), ...ln('hc', [290, 540, 290, 620, 560, 620], [{ tag: 'FIC-40025', cv: 'FIC-40025', l: 'FCV-40025', x: 430, y: 620 }], { arr: true }),

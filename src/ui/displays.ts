@@ -5,7 +5,7 @@ import { cocatDisplay } from './cocatDisplay';
 import { reactor1Display, reactor2Display, rxFeed1Display, rxFeed2Display, reactorOverview, intermDisplay } from './reactorScreens';
 import { reactorCooling } from './coolingDisplay';
 import { catalystCE, catalystDisplay, catalystTrends } from './catalystDisplay';
-import { feedDisplay, crPrepDisplay, slurryDisplay, degassingDisplay, sasDisplay, powderFeedDisplay, lpSeparationDisplay, resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay, sampleFlasherDisplay, hpsrDisplay, lpsrCondensateDisplay, solventRecoveryDisplay, lsrRecoveryDisplay, analyzerDisplay, treatersDisplay, catActivationDisplay, killDisplay, t3001Display, pk5001Display, gearDisplay, pelletDisplay, lpsrDisplay } from './screens';
+import { feedDisplay, crPrepDisplay, slurryDisplay, degassingDisplay, sasDisplay, powderFeedDisplay, lpSeparationDisplay, resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay, sampleFlasherDisplay, hpsrDisplay, lpsrCondensateDisplay, solventRecoveryDisplay, lsrRecoveryDisplay, analyzerDisplay, treatersDisplay, catActivationDisplay, killDisplay, t3001Display, pk5001Display, gearDisplay, pelletDisplay, lpsrDisplay, lpsr2Display, lpsr1Display, lprecDisplay, lirDisplay, hpcondDisplay, hprecDisplay } from './screens';
 import { penPaths, TrendChart } from './trend';
 
 /** Een procesdisplay (zoals een DeltaV-graphic): id, titel, revisie en een bouwfunctie die gems en animaties levert. */
@@ -80,7 +80,7 @@ const overview: DisplayDef = {
 export const DISPLAYS: DisplayDef[] = [
   overview, feedDisplay, crPrepDisplay, catalystDisplay, catalystCE, catalystTrends, cocatDisplay, reactorOverview, rxFeed1Display, rxFeed2Display, intermDisplay, reactor1Display, reactor2Display, reactorCooling,
   slurryDisplay, degassingDisplay, sasDisplay, powderFeedDisplay, hpsrDisplay, lpSeparationDisplay, sampleFlasherDisplay, lpsrCondensateDisplay, lsrRecoveryDisplay, solventRecoveryDisplay, analyzerDisplay,
-  resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay, treatersDisplay, catActivationDisplay, killDisplay, t3001Display, pk5001Display, gearDisplay, pelletDisplay, lpsrDisplay,
+  resinAdditivesDisplay, extruderDisplay, flareDisplay, utilitiesDisplay, treatersDisplay, catActivationDisplay, killDisplay, t3001Display, pk5001Display, gearDisplay, pelletDisplay, lpsrDisplay, lpsr2Display, lpsr1Display, lprecDisplay, lirDisplay, hpcondDisplay, hprecDisplay,
 ];
 export const DISPLAY_SET = { name: 'MainProcess', home: 'OVERVIEW' };
 export const displayChildren = (id: string): DisplayDef[] => DISPLAYS.filter((d) => d.parent === id);

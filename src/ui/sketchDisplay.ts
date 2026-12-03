@@ -65,6 +65,12 @@ function shape(it: Item, sw = 1400): SVGElement[] {
       const x = k(it.x), y = k(it.y);
       return [s('circle', { cx: x, cy: y, r: 11, class: 'vessel' }), s('path', { d: `M ${x - 7} ${y - 7} L ${x + 7} ${y + 7} M ${x + 7} ${y - 7} L ${x - 7} ${y + 7}`, class: 'hxz' }), ...(it.l ? [txt(it.x + 14, it.y + 4, it.l, 'glabel b')] : [])];
     }
+    case 'tile': {
+      const x = k(it.x), y = k(it.y), w = k(it.w), hh = k(it.h);
+      return [s('g', { class: 'port-g navlink tile-g', 'data-to': it.to }, s('rect', { x, y, width: w, height: hh, rx: 6, class: 'tile' }),
+        s('text', { x: x + w / 2, y: y + hh / 2 - (it.sub ? 2 : -4), class: 'glabel b tile-t', 'text-anchor': 'middle' }, it.l),
+        ...(it.sub ? [s('text', { x: x + w / 2, y: y + hh / 2 + 14, class: 'glabel dim', 'text-anchor': 'middle' }, it.sub)] : []))];
+    }
     case 'txt': return [txt(it.x, it.y, it.l, it.c ?? 'glabel b')];
     case 'zone': return [s('rect', { x: k(it.x), y: k(it.y), width: k(it.w), height: k(it.h), class: 'zone2' }), ...(it.l ? [txt(it.x + 8, it.y + 16, it.l, 'glabel b')] : [])];
     default: return [];
@@ -80,7 +86,7 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
       const { outer, stage } = makeStage(W, H);
       const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'pid-svg' });
       const gems: Gem[] = [];
-      const order: Item['t'][] = ['zone', 'pipe', 'ves', 'hx', 'pump', 'comp', 'xs', 'port', 'txt', 'g'];
+      const order: Item['t'][] = ['zone', 'pipe', 'ves', 'hx', 'pump', 'comp', 'xs', 'tile', 'port', 'txt', 'g'];
       const grp = s('g', { transform: `translate(0,${-60 * K})` });
       for (const t of order) for (const it of sk.items) if (it.t === t) grp.append(...shape(it, sk.w));
       svg.append(grp);

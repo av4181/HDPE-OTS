@@ -17,6 +17,7 @@ export type Item =
   | { t: 'port'; x: number; y: number; l: string; d: 'l' | 'r'; to?: string }
   | { t: 'ves'; x: number; y: number; w: number; h: number; l: string; s?: 'cone' | 'drum' | 'hop' | 'tank' | 'col' | 'box' | 'deg' }
   | { t: 'hx' | 'pump' | 'comp' | 'xs'; x: number; y: number; l?: string }
+  | { t: 'tile'; x: number; y: number; w: number; h: number; l: string; sub?: string; to: string }
   | { t: 'txt'; x: number; y: number; l: string; c?: string }
   | { t: 'zone'; x: number; y: number; w: number; h: number; l?: string }
   | { t: 'g'; k: GemKind; tag: string; x: number; y: number; ref?: string; l?: string; v?: boolean; d?: string };
@@ -33,6 +34,7 @@ export const HX = (x: number, y: number, l?: string): Item => ({ t: 'hx', x, y, 
 export const PU = (x: number, y: number, l?: string): Item => ({ t: 'pump', x, y, l });
 export const CO = (x: number, y: number, l?: string): Item => ({ t: 'comp', x, y, l });
 export const XS = (x: number, y: number, l?: string): Item => ({ t: 'xs', x, y, l });
+export const TILE = (x: number, y: number, w: number, h: number, l: string, to: string, sub?: string): Item => ({ t: 'tile', x, y, w, h, l, to, sub });
 export const T = (x: number, y: number, l: string, c?: string): Item => ({ t: 'txt', x, y, l, c });
 export const Z = (x: number, y: number, w: number, h: number, l?: string): Item => ({ t: 'zone', x, y, w, h, l });
 export const ai = (tag: string, x: number, y: number, d?: string): Item => ({ t: 'g', k: 'ai', tag, x, y, d });

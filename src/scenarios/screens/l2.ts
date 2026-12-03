@@ -54,9 +54,9 @@ export const hpsrScreen: Sketch = {
   ], 30),
 };
 
-/** LPSR-condensatie: PK-5002 blowerpakket, E-5010, E-5007, E-5008 (PK-5001), V-5005 en P-5006A/B (PFD 502) */
+/** LPSR-condensatie: PK-5002 blowerpakket, E-5010, E-5007, E-5008 (PK-5001), D-5005 en P-5006A/B (PFD 502) */
 export const lpsrcScreen: Sketch = {
-  id: 'LPSRC', nav: 'LPSR CONDENSATE', title: 'LPSR condensate separator V-5005 – blower package PK-5002, E-5007, E-5008 (PK-5001), E-5010', unit: 'LPSRC', w: 1180, h: 740, level: 2, parent: 'LPSEP',
+  id: 'LPSRC', nav: 'LPSR CONDENSATE', title: 'LPSR condensate separator D-5005 – blower package PK-5002, E-5007, E-5008 (PK-5001), E-5010', unit: 'LPSRC', w: 1180, h: 740, level: 2, parent: 'LPSEP',
   items: shiftY([
     // PK-5002 blowerpakket
     Z(60, 240, 380, 120, 'PK-5002 LPSR blower package'),
@@ -66,20 +66,20 @@ export const lpsrcScreen: Sketch = {
     port(4, 392, 'From T-5004 (PFD 501)', 'r', 'SOLV'), ...ln('gas', [38, 400, 450, 400, 450, 300], []),
     port(4, 452, 'From T-3001 (PFD 305)', 'r', 'INTERM'), ...ln('gas', [38, 460, 490, 460, 490, 300], []),
     ...ln('gas', [322, 300, 520, 300], [{ tag: 'UZV-54001', x: 400, y: 300 }]), pic('PIC-54005', 380, 200, 'Blower pressure control'),
-    // E-5007 / E-5008 / V-5005
+    // E-5007 / E-5008 / D-5005
     HX(536, 300, 'E-5007'), ...ln('gas', [552, 300, 690, 300]), HX(706, 300, 'E-5008'),
     ...ln('pw', [706, 215, 706, 285], [{ tag: 'TIC-54004', cv: 'TIC-54004', l: 'TCV-54004', x: 706, y: 250 }], { arr: true }), port(672, 201, 'Refrigerant from PK-5001', 'r'), pic('TIC-54004', 790, 210, 'Condenser outlet temperature'),
     ...ln('pw', [706, 315, 706, 380], [], { arr: true }), port(672, 386, 'To PK-5001 compression & condensation skid', 'r'),
-    ...ln('gas', [722, 300, 900, 300]), V(900, 250, 60, 130, 'V-5005', 'tank'),
-    ai('LI-54002', 980, 260, 'V-5005 level'), ai('PI-54002', 980, 295), ai('TI-54002', 980, 330),
-    // V-5005 overhead via E-5010 sweepgasverwarmer → degasser / fakkel
+    ...ln('gas', [722, 300, 900, 300]), V(900, 250, 60, 130, 'D-5005', 'tank'),
+    ai('LI-54002', 980, 260, 'D-5005 level'), ai('PI-54002', 980, 295), ai('TI-54002', 980, 330),
+    // D-5005 overhead via E-5010 sweepgasverwarmer → degasser / fakkel
     ...ln('gas', [930, 250, 930, 170, 640, 170], []), HX(624, 170, 'E-5010'),
     ...ln('gas', [608, 170, 480, 170], [{ tag: 'UZV-50191', x: 560, y: 170 }], { arr: true }), port(446, 162, 'Sweep gas to V-4003', 'r', 'DEGAS'),
-    ...ln('gas', [530, 170, 530, 90, 440, 90], [{ tag: 'PIC-50051', cv: 'PIC-50051', l: 'PCV-50051', x: 530, y: 120 }], { arr: true }), port(406, 82, 'To flare (CFL)', 'r', 'FLARE'), pic('PIC-50051', 600, 100, 'Overhead pressure control'),
+    ...ln('gas', [530, 170, 530, 90, 440, 90], [{ tag: 'PIC-50051', cv: 'PIC-50051', l: 'PCD-50051', x: 530, y: 120 }], { arr: true }), port(406, 82, 'To flare (CFL)', 'r', 'FLARE'), pic('PIC-50051', 600, 100, 'Overhead pressure control'),
     ...ln('ste', [624, 90, 624, 155], [], { arr: true }), port(590, 76, 'Heating medium', 'r'),
     // condensaat: P-5006A/B → LSR-verdeling en T-5001
     ...ln('hc', [930, 380, 930, 480, 884, 480]), ...pump(868, 480, 'P-5006A/B', 'HS-50016'),
-    ...ln('hc', [852, 480, 560, 480, 560, 560, 90, 560], [{ tag: 'LIC-54002', cv: 'LIC-54002', l: 'LCV-54002', x: 700, y: 480 }], { arr: true }), pic('LIC-54002', 730, 420, 'V-5005 level control'),
+    ...ln('hc', [852, 480, 560, 480, 560, 560, 90, 560], [{ tag: 'LIC-54002', cv: 'LIC-54002', l: 'LCV-54002', x: 700, y: 480 }], { arr: true }), pic('LIC-54002', 730, 420, 'D-5005 level control'),
     port(56, 552, 'To LPSR flow split (PFD 501)', 'r', 'LSR'),
     ...ln('hc', [560, 560, 560, 640, 90, 640], [{ tag: 'TIC-54001', cv: 'TIC-54001', l: 'TCV-54001', x: 400, y: 640 }], { arr: true }), port(56, 632, 'To T-5001 / P-5001 (PFD 501)', 'r', 'SOLV'), pic('TIC-54001', 430, 590, 'E-5007 bypass temperature'),
   ], 60),
@@ -91,7 +91,7 @@ export const solvScreen: Sketch = {
   items: shiftY([
     // ---- T-5001 HSR scrubber
     V(380, 100, 70, 340, 'T-5001', 'col'), pic('LIC-50001', 300, 400, 'T-5001 level'),
-    port(4, 92, 'Reflux from V-5001', 'r', 'LSR'), ...ln('sol', [38, 100, 380, 100], [{ tag: 'FIC-50122', cv: 'FIC-50122', l: 'FCV-50122', x: 200, y: 100 }], { arr: true }),
+    port(4, 92, 'Reflux from D-5001', 'r', 'LSR'), ...ln('sol', [38, 100, 380, 100], [{ tag: 'FIC-50122', cv: 'FIC-50122', l: 'FCV-50122', x: 200, y: 100 }], { arr: true }),
     port(4, 172, 'From E-5007 (PFD 502)', 'r', 'LPSRC'), ...ln('hc', [38, 180, 380, 180], [{ tag: 'FIC-50121', cv: 'FIC-50121', l: 'FCV-50121', x: 200, y: 180 }], { arr: true }),
     port(4, 340, 'From S-4013A/B (PFD 401)', 'r', 'HPSR'), ...ln('gas', [38, 348, 380, 348], [{ tag: 'UZV-50301', x: 150, y: 348 }], { arr: true }),
     ai('PIT-50122', 470, 130), ai('TI-50127', 470, 200), pic('FIC-50121', 230, 118), pic('FIC-50122', 230, 42),
@@ -100,8 +100,8 @@ export const solvScreen: Sketch = {
     ...ln('hc', [415, 440, 415, 560, 480, 560]), HX(496, 560, 'E-5003'), ...ln('hc', [512, 560, 560, 560]), ...pump(576, 560, 'P-5001A/B', 'HS-50001'),
     ...ln('hc', [592, 560, 1000, 560], [{ tag: 'FIC-50140', cv: 'FIC-50140', l: 'FCV-50140', x: 760, y: 560 }], { arr: true }), pic('FIC-50140', 790, 500, 'HSR to reactors'), port(1006, 552, 'HSR to reactors (PFD 302)', 'l', 'RXF1'),
     ai('QI-50140', 880, 600, 'HSR analyser'),
-    // PFD 501: additief uit V-5002 / P-5004 gaat in de HSR-leiding vóór P-5001A/B
-    port(430, 676, 'Additive from P-5004 (V-5002)', 'r', 'TREAT'), ...ln('cat', [464, 684, 545, 684, 545, 560], [], { arr: true }),
+    // PFD 501: additief uit D-5002 / P-5004 gaat in de HSR-leiding vóór P-5001A/B
+    port(430, 676, 'Additive from P-5004 (D-5002)', 'r', 'TREAT'), ...ln('cat', [464, 684, 545, 684, 545, 560], [], { arr: true }),
     ...ln('hc', [415, 480, 240, 480], [{ tag: 'FIC-50180', cv: 'FIC-50180', l: 'FCV-50180', x: 330, y: 480 }], { arr: true }), pic('FIC-50180', 330, 520, 'T-5004 feed'),
     // ---- T-5004 heavies column
     V(160, 450, 60, 180, 'T-5004', 'col'), pic('LIC-50141', 20, 570, 'T-5004 level'),
@@ -112,7 +112,7 @@ export const solvScreen: Sketch = {
     ...ln('ste', [330, 726, 330, 800], [], { arr: true }), port(336, 806, 'LSC', 'r'),
     // ---- T-5002 lean ISO degasser + E-5009 + E-5006
     V(800, 150, 60, 110, 'T-5002', 'col'), pic('LIC-50261', 885, 215, 'T-5002 level'),
-    port(1190, 190, 'T5002IN from V-5001', 'l', 'LSR'), ...ln('sol', [1156, 198, 860, 198], [{ tag: 'FIC-50263', cv: 'FIC-50263', l: 'FCV-50263', x: 1000, y: 198 }], { arr: true }), pic('FIC-50263', 1030, 140),
+    port(1190, 190, 'T5002IN from D-5001', 'l', 'LSR'), ...ln('sol', [1156, 198, 860, 198], [{ tag: 'FIC-50263', cv: 'FIC-50263', l: 'FCV-50263', x: 1000, y: 198 }], { arr: true }), pic('FIC-50263', 1030, 140),
     ...ln('gas', [830, 150, 830, 100, 1200, 100], [{ tag: 'PIC-50261', cv: 'PIC-50261', l: 'PCV-50261', x: 1000, y: 100 }], { arr: true }), port(1206, 92, 'T5002TOP to E-5001', 'l', 'LSR'),
     HX(700, 300, 'E-5009'), ...ln('ste', [600, 300, 684, 300], [{ tag: 'TIC-50168', cv: 'TIC-50168', l: 'TCV-50168', x: 640, y: 300 }], { arr: true }), port(566, 292, 'LS (steam)', 'r'), pic('TIC-50168', 560, 332),
     ...ln('ste', [700, 316, 700, 380], [], { arr: true }), port(666, 386, 'LSC', 'r'),
@@ -123,15 +123,15 @@ export const solvScreen: Sketch = {
   ], 30),
 };
 
-/** LSR-recovery (PFD 501): LSR-refluxvat V-5001, E-5001, E-5011, pompen P-5003A/B, ethyleen-booster PK-5005 en R-5002 */
+/** LSR-recovery (PFD 501): LSR-refluxvat D-5001, E-5001, E-5011, pompen P-5003A/B, ethyleen-booster PK-5005 en R-5002 */
 export const lsrScreen: Sketch = {
-  id: 'LSR', nav: 'LSR RECOVERY', title: 'LSR recovery – reflux drum V-5001, E-5001/E-5011, pumps P-5003A/B, R-5002, ethylene booster PK-5005', unit: 'LSR', w: 1200, h: 820, level: 2, parent: 'LPSEP',
+  id: 'LSR', nav: 'LSR RECOVERY', title: 'LSR recovery – reflux drum D-5001, E-5001/E-5011, pumps P-5003A/B, R-5002, ethylene booster PK-5005', unit: 'LSR', w: 1200, h: 820, level: 2, parent: 'LPSEP',
   items: shiftY([
     port(4, 92, 'From T-5001 (PFD 501)', 'r', 'SOLV'), ...ln('gas', [38, 100, 284, 100]), HX(300, 100, 'E-5001'),
-    ...ln('gas', [316, 100, 535, 100, 535, 190], [{ tag: 'PIC-50160', cv: 'PIC-50160', l: 'PCV-50160', x: 420, y: 100 }], { arr: true }), pic('PIC-50160', 450, 48, 'V-5001 pressure'),
+    ...ln('gas', [316, 100, 535, 100, 535, 190], [{ tag: 'PIC-50160', cv: 'PIC-50160', l: 'PCV-50160', x: 420, y: 100 }], { arr: true }), pic('PIC-50160', 450, 48, 'D-5001 pressure'),
     port(4, 160, 'From T-5002 (PFD 501)', 'r', 'SOLV'), ...ln('gas', [38, 168, 420, 168, 420, 100], []),
     ...ln('pw', [300, 30, 300, 84], [], { arr: true }), port(266, 22, 'CWS', 'r'), ...ln('pw', [300, 116, 300, 140], [], { arr: true }), port(306, 146, 'CWR', 'r'),
-    V(500, 190, 70, 200, 'V-5001', 'tank'), pic('LIC-50160', 600, 300, 'V-5001 level'), ai('PI-50160', 600, 220), ai('TI-50160', 600, 260),
+    V(500, 190, 70, 200, 'D-5001', 'tank'), pic('LIC-50160', 600, 300, 'D-5001 level'), ai('PI-50160', 600, 220), ai('TI-50160', 600, 260),
     // lichte gassen via E-5011 (PK-5001) naar de fakkel
     ...ln('gas', [570, 215, 700, 215]), HX(716, 215, 'E-5011'), ...ln('gas', [732, 215, 1100, 215], [{ tag: 'PIC-50160B', cv: 'PIC-50160B', l: 'PCV-50160B', x: 900, y: 215 }], { arr: true }), pic('PIC-50160B', 930, 160, 'Lights pressure'), port(1106, 207, 'Lights to flare (CFL)', 'l', 'FLARE'),
     port(660, 120, 'To/from PK-5001 skid', 'r'), ...ln('pw', [716, 130, 716, 199], [], { arr: true }),
@@ -145,7 +145,7 @@ export const lsrScreen: Sketch = {
     Z(20, 620, 700, 150, 'PK-5005 ethylene booster compressor package'),
     port(30, 672, 'Ethylene (OSBL)', 'r'), ...ln('gas', [64, 680, 206, 680], [{ tag: 'UZV-50210', x: 120, y: 680 }], { arr: true }), ai('FQI-50210', 120, 725, 'Ethylene OSBL totaliser'),
     CO(240, 680, 'K-5005'), mot('HS-50050', 240, 735),
-    ...ln('gas', [256, 680, 310, 680]), HX(326, 680, 'E-5005'), ...ln('gas', [342, 680, 460, 680], [{ tag: 'PIC-50052', cv: 'PIC-50052', l: 'PCV-50052', x: 400, y: 680 }]), pic('PIC-50052', 330, 735, 'Booster discharge pressure'),
+    ...ln('gas', [256, 680, 310, 680]), HX(326, 680, 'E-5005'), ...ln('gas', [342, 680, 460, 680], [{ tag: 'PIC-50052', cv: 'PIC-50052', l: 'PCD-50052', x: 400, y: 680 }]), pic('PIC-50052', 330, 735, 'Booster discharge pressure'),
     V(460, 640, 50, 110, 'R-5002', 'col'), port(380, 632, 'RN (regeneration N2)', 'r'), ...ln('n2', [414, 648, 460, 648], [], { arr: true }), ...ln('gas', [485, 750, 485, 776, 524, 776], [], { arr: true }), port(530, 768, 'CFL (flare)', 'r', 'FLARE'),
     ...ln('gas', [510, 700, 1100, 700], [{ tag: 'FIC-50211', cv: 'FIC-50211', l: 'FCV-50211', x: 800, y: 700 }], { arr: true }), pic('FIC-50211', 830, 650, 'Ethylene to reactors'), port(1106, 692, 'Ethylene to reactors', 'l', 'RXF1'),
   ], 60),
@@ -153,7 +153,7 @@ export const lsrScreen: Sketch = {
 
 /** Comonomer-/isobutaanbehandelaars en additiefvoeding (PFD 502 + PFD 501) */
 export const treatScreen: Sketch = {
-  id: 'TREAT', nav: 'TREATERS / ADDITIVE', title: 'Comonomer and isobutane treaters R-5003A/B, R-5004, regeneration heater E-5013 and additive feed V-5002', unit: 'LSR', w: 1250, h: 860, level: 2, parent: 'LPSEP',
+  id: 'TREAT', nav: 'TREATERS / ADDITIVE', title: 'Comonomer and isobutane treaters R-5003A/B, R-5004, regeneration heater E-5013 and additive feed D-5002', unit: 'LSR', w: 1250, h: 860, level: 2, parent: 'LPSEP',
   items: shiftY([
     // inkomende comonomeer-/isobutaanleidingen
     port(4, 442, 'Hexene-1 (OSBL)', 'r'), ...ln('hc', [38, 450, 770, 450], [{ tag: 'FIC-50301', cv: 'FIC-50301', l: 'FCV-50301', x: 120, y: 450 }], { arr: true }), ai('FQI-50301', 190, 400, 'Hexene OSBL totaliser'),
@@ -166,11 +166,11 @@ export const treatScreen: Sketch = {
     port(370, 192, 'RN', 'r'), ...ln('n2', [404, 200, 480, 200], [{ tag: 'UZV-50331A', x: 442, y: 200 }], { arr: true }), ...ln('hc', [480, 300, 420, 300], [{ tag: 'UZV-50332A', x: 450, y: 300 }], { arr: true }), port(386, 292, 'HPF', 'r'),
     port(630, 192, 'RN', 'r'), ...ln('n2', [664, 200, 740, 200], [{ tag: 'UZV-50331B', x: 702, y: 200 }], { arr: true }), ...ln('hc', [740, 300, 680, 300], [{ tag: 'UZV-50332B', x: 710, y: 300 }], { arr: true }), port(646, 292, 'HPF', 'r'),
     port(880, 192, 'RN', 'r'), ...ln('n2', [914, 200, 990, 200], [{ tag: 'UZV-50331C', x: 952, y: 200 }], { arr: true }), ...ln('hc', [990, 300, 930, 300], [{ tag: 'UZV-50332C', x: 960, y: 300 }], { arr: true }), port(896, 292, 'HPF', 'r'),
-    // uitgangen: vers hexeen → V-5002, vers isobutaan → V-5001/T-5002
+    // uitgangen: vers hexeen → D-5002, vers isobutaan → D-5001/T-5002
     ...ln('hc', [510, 150, 510, 90]), ...ln('hc', [770, 150, 770, 90, 510, 90, 140, 90, 140, 110], [{ tag: 'FIC-50210', cv: 'FIC-50210', l: 'FCV-50210', x: 300, y: 90 }], { arr: true }), pic('FIC-50210', 330, 38, 'Fresh hexene (FRESHHEX)'),
-    ...ln('hc', [1020, 150, 1020, 100, 1190, 100], [{ tag: 'FIC-50262', cv: 'FIC-50262', l: 'FCV-50262', x: 1100, y: 100 }], { arr: true }), pic('FIC-50262', 1130, 20, 'Fresh isobutane (FRESH ISO)'), port(1196, 92, 'Fresh ISO to V-5001', 'l', 'LSR'),
-    // additief-voedingstank V-5002 + roerwerk M-5001 + pomp P-5004
-    V(100, 110, 80, 140, 'V-5002', 'tank'), mot('HS-50101', 215, 160, 'M-5001 additive tank agitator'), ai('LI-50002', 215, 230, 'V-5002 level'),
+    ...ln('hc', [1020, 150, 1020, 100, 1190, 100], [{ tag: 'FIC-50262', cv: 'FIC-50262', l: 'FCV-50262', x: 1100, y: 100 }], { arr: true }), pic('FIC-50262', 1130, 20, 'Fresh isobutane (FRESH ISO)'), port(1196, 92, 'Fresh ISO to D-5001', 'l', 'LSR'),
+    // additief-voedingstank D-5002 + roerwerk M-5001 + pomp P-5004
+    V(100, 110, 80, 140, 'D-5002', 'tank'), mot('HS-50101', 215, 160, 'M-5001 additive tank agitator'), ai('LI-50002', 215, 230, 'D-5002 level'),
     port(4, 192, 'Additive (OSBL)', 'r'), ...ln('hc', [38, 200, 100, 200], [], { arr: true }),
     ...ln('hc', [140, 250, 140, 330, 184, 330]), ...pump(200, 330, 'P-5004', 'HS-50004'),
     ...ln('hc', [216, 330, 340, 330], [{ tag: 'FIC-50200', cv: 'FIC-50200', l: 'FCV-50200', x: 280, y: 330 }], { arr: true }), pic('FIC-50200', 300, 245, 'Additive flow'), port(346, 322, 'Additive to T-5001', 'r', 'SOLV'),
