@@ -7,7 +7,7 @@ import type { Item, Sketch } from '../scenarios/sketch';
 const K = 1.5;
 const k = (n: number): number => Math.round(n * K * 10) / 10;
 export const MEDIA: Record<string, [string, string]> = {
-  hc: ['#c9a100', 'Hydrocarbon liquid / slurry'], gas: ['#c0392b', 'Hydrocarbon gas / vent'], pw: ['#2f6fdb', 'Water / cooling water'], n2: ['#2e9a4b', 'Nitrogen'],
+  air: ['#4f9fd0', 'Air'], hc: ['#c9a100', 'Hydrocarbon liquid / slurry'], gas: ['#c0392b', 'Hydrocarbon gas / vent'], pw: ['#2f6fdb', 'Water / cooling water'], n2: ['#2e9a4b', 'Nitrogen'],
   cat: ['#a23fb0', 'Catalyst / co-catalyst'], pow: ['#b0804a', 'Polymer powder'], ste: ['#e07b1a', 'Steam / hot oil'], fl: ['#7a1f1f', 'Flare'], an: ['#1aa6b7', 'Analyser sample'], sol: ['#7d8f1f', 'Solvent / LSR / HSR'],
 };
 const pipeEl = (pts: number[], th?: boolean, dash?: boolean, c?: string, arr?: boolean): SVGElement => {
@@ -91,7 +91,7 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
       for (const t of order) for (const it of sk.items) if (it.t === t) grp.append(...shape(it, sk.w));
       svg.append(grp);
       for (const it of sk.items) {
-        if (it.t === 'led' || it.t === 'val' || it.t === 'btn') { const sg = sigGem(app, it, k(it.x), k(it.y - 60)); gems.push(sg); stage.append(sg.el); continue; }
+        if (it.t === 'led' || it.t === 'val' || it.t === 'btn' || it.t === 'stp') { const sg = sigGem(app, it, k(it.x), k(it.y - 60)); gems.push(sg); stage.append(sg.el); continue; }
         if (it.t !== 'g') continue;
         const x = k(it.x), y = k(it.y - 60);
         let g: Gem;
@@ -126,12 +126,16 @@ export function sketchDisplay(sk: Sketch, opts: { level?: 1 | 2 | 3 | 4; parent?
 void h;
 
 /** BMS-HMI-elementen: lamp, waardeveld en drukknop op basis van app.cat.act.sig */
-function sigGem(app: App, it: Extract<Item, { t: 'led' | 'val' | 'btn' }>, x: number, y: number): Gem {
+function sigGem(app: App, it: Extract<Item, { t: 'led' | 'val' | 'btn' | 'stp' }>, x: number, y: number): Gem {
   const act = app.cat.act;
   if (it.t === 'led') {
     const lamp = h('i', { class: `sig-lamp sl-${it.c ?? 'g'}` });
     const el = h('div', { class: 'sig-led', style: `left:${x}px;top:${y}px` }, lamp, h('span', null, it.l));
     return { el, refresh: () => { const f = act.sig[it.k]; lamp.classList.toggle('on', !!(f && f())); } };
+  }
+  if (it.t === 'stp') {
+    const el = h('div', { class: 'sig-step', style: `left:${x}px;top:${y}px;width:${k(it.w)}px;height:${k(it.h)}px` }, it.l);
+    return { el, refresh: () => { const f = act.sig[it.k]; el.classList.toggle('on', !!(f && f())); } };
   }
   if (it.t === 'val') {
     const v = h('b', { class: 'sig-v' });

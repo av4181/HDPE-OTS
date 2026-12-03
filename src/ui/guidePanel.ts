@@ -6,6 +6,13 @@ const mmss = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor
 
 /** leesbare live waarde van een tag (AI / regelaar / klep of motor / sequentie) */
 export function readTag(app: App, tag: string): string {
+  // '@KEY' = signaal uit het activatorpakket (lamp of waarde van de BMS/SEQ-schermen)
+  if (tag.startsWith('@')) {
+    const f = app.cat.act?.sig[tag.slice(1)];
+    if (!f) return '–';
+    const v = f();
+    return typeof v === 'boolean' ? (v ? 'JA' : 'nee') : String(v);
+  }
   const m = app.plant.mod(tag);
   if (!m) return '–';
   if (m.kind === 'AI') { const a = app.plant.ai(tag); return `${a.pv.toFixed(Math.abs(a.pv) < 1 ? 3 : Math.abs(a.pv) < 10 ? 2 : Math.abs(a.pv) < 100 ? 1 : 0)} ${a.eu}`; }
@@ -35,7 +42,7 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
   const liveRow = (tag: string): HTMLElement => {
     const v = h('span', { class: 'gd-val' }, readTag(app, tag));
     live.push({ el: v, tag });
-    return h('div', { class: 'gd-watch', title: app.plant.mod(tag)?.description ?? tag, onclick: () => app.openFaceplate(tag) }, h('span', { class: 'gd-tag' }, tag), v);
+    return h('div', { class: 'gd-watch', title: app.plant.mod(tag)?.description ?? tag, onclick: () => { if (!tag.startsWith('@')) app.openFaceplate(tag); } }, h('span', { class: 'gd-tag' }, tag.replace(/^@/, '')), v);
   };
 
   const status = (i: number): 'done' | 'cur' | 'todo' => (e.results[i].doneAt !== null ? 'done' : i === e.current ? 'cur' : 'todo');
@@ -91,7 +98,7 @@ export function buildGuide(app: App): { left: HTMLElement; right: HTMLElement; r
     const keyRows = g.keyTags.map((tag) => {
       const v = h('span', { class: 'gd-val' }, readTag(app, tag));
       keyEls.push({ el: v, tag });
-      return h('div', { class: 'gd-watch', title: app.plant.mod(tag)?.description ?? tag, onclick: () => app.openFaceplate(tag) }, h('span', { class: 'gd-tag' }, tag), v);
+      return h('div', { class: 'gd-watch', title: app.plant.mod(tag)?.description ?? tag, onclick: () => { if (!tag.startsWith('@')) app.openFaceplate(tag); } }, h('span', { class: 'gd-tag' }, tag.replace(/^@/, '')), v);
     });
     right.replaceChildren(
       h('div', { class: 'gd-head' }, h('span', { class: 'gd-phase' }, 'OPSTARTVOLGORDE'), progEl),

@@ -3,7 +3,7 @@
  * Lampen/waarden komen uit ActivatorSystem.sig (src/scenarios/activator.ts); kleppen en instrumenten zijn gewone gems.
  */
 import { ln, shiftY } from '../flow';
-import { CO, HX, PU, T, TILE, V, Z, ai, btn, led, mot, pic, port, sel, val, xv, type Item, type Sketch } from '../sketch';
+import { CO, HX, PU, T, TILE, V, Z, ai, btn, led, mot, pic, port, sel, stp, val, xv, type Item, type Sketch } from '../sketch';
 
 const U = 'ACT';
 const L3 = (id: string, nav: string, title: string, items: Item[], w = 1100, h = 760): Sketch => ({ id, nav, title, unit: U, w, h, level: 3, parent: 'CRPREP', items: shiftY(items, 30) });
@@ -27,7 +27,7 @@ export const catActScreen: Sketch = {
     ...ln('gas', [680, 100, 760, 100], [], { arr: true }), V(760, 70, 50, 70, 'V-2002', 'cone'), ai('LI-20102', 750, 150, 'KO pot level'),
     ...ln('gas', [810, 100, 900, 100], [], { arr: true }), V(900, 80, 40, 60, 'S-2003', 'tank'), ai('PDT-20102', 880, 150, 'S-2003 differential pressure'),
     ...ln('gas', [940, 110, 1030, 110, 1030, 50], [], { arr: true }), port(996, 34, 'ATM at safe location', 'l'),
-    sel('HS-20122', 620, 150, 'Internal filter blowback ON/OFF'), led('XA20130', 625, 205, 'Blowback running', 'a'), led('XA20131', 625, 223, 'Blowback fault', 'r'),
+    sel('HS-20122', 620, 150, 'Internal filter blowback ON/OFF'), sel('HS-20124', 690, 150, 'Internal filter permissive'), led('XA20130', 625, 205, 'Blowback running', 'a'), led('XA20131', 625, 223, 'Blowback fault', 'r'),
     // ── fluidisatie: lucht (via droger PK-2001) en stikstof
     port(10, 432, 'LPA via PK-2001 dryer', 'r'), ...ln('gas', [44, 440, 480, 440], [{ tag: 'XSV-20102', x: 130, y: 440 }], { arr: true }),
     port(10, 520, 'MPN (medium pressure N2)', 'r'), ...ln('n2', [44, 528, 200, 528, 200, 440], [{ tag: 'XSV-20104', x: 120, y: 528 }], { arr: true }),
@@ -67,5 +67,110 @@ export const seq2001 = L3('SEQ-2001', 'SEQ-2001', 'Catalyst activation sequence 
   xv('XV-20103', 900, 430, false, 'S-2001 dump'), xv('XV-20130', 900, 520, false, 'R-2001 dump'), TILE(900, 600, 150, 40, 'BMS MAIN', 'BMS-MAIN'),
 ], 1100, 720);
 
-export const ACT_SKETCHES: Sketch[] = [catActScreen, seq2001];
+
+const NAVT = (cur: string): Item[] => ([['BMS-MAIN', 'MAIN'], ['BMS-GAS', 'FURNACE GAS TRAIN'], ['BMS-ILK', 'INTERLOCKS'], ['BMS-START', 'START SEQUENCE'], ['BMS-PROVE', 'VALVE PROVING'], ['BMS-ALM', 'ALARMS'], ['CRPREP', 'CR CAT PREP (L2)']] as [string, string][])
+  .filter(([id]) => id !== cur).map(([id, l], i) => TILE(40 + i * 190, 730, 175, 38, l, id));
+const BMSL3 = (id: string, nav: string, title: string, items: Item[], h = 800): Sketch => ({ id, nav, title: `Catalyst activator furnace F-2002 BMS – ${title}`, unit: U, w: 1250, h, level: 3, parent: 'CRPREP', items: shiftY([...items, ...NAVT(id)], 30) });
+
+/** ───────────── L3: BMS main (HMI p.1) ───────────── */
+export const bmsMain = BMSL3('BMS-MAIN', 'BMS MAIN', 'main display', [
+  // inner vessel R-2001, preheater en oven
+  V(60, 150, 70, 260, 'R-2001', 'col'), ...ln('gas', [95, 150, 95, 90], [], { arr: true }), T(40, 72, 'Flue gas to ATM'),
+  V(130, 355, 120, 50, 'Preheater', 'box'), V(300, 330, 150, 90, 'F-2002', 'box'), ...ln('gas', [300, 380, 250, 380], [], { arr: true }),
+  port(4, 478, 'Fluidizing gas (preheater gas skid)', 'r'), ...ln('air', [38, 486, 190, 486, 190, 405], [], { arr: true }), ai('TZT-20139', 60, 440, 'Preheater outlet temperature'),
+  ai('TZT-20131A', 280, 235, 'Furnace outlet temperature A'), ai('TZT-20131B', 380, 235, 'Furnace outlet temperature B'), ai('TZT-20131C', 480, 235, 'Furnace outlet temperature C'),
+  led('BZS20140', 300, 285, 'Scanner #1', 'g'), led('BZS20141', 380, 285, 'Scanner #2', 'g'),
+  // ventilator en lucht
+  CO(580, 540, 'C-2001'), mot('C-2001', 548, 575),
+  ...ln('air', [596, 540, 640, 540, 640, 395, 450, 395], [{ tag: 'FCA-20134', cv: 'FCA-20134', l: 'FV-20134', x: 640, y: 470 }], { arr: true }),
+  ...ln('air', [596, 540, 596, 650, 400, 650, 400, 420], [{ tag: 'FCA-20144', cv: 'FCA-20144', l: 'FV-20144', x: 500, y: 650 }], { arr: true }),
+  port(4, 545, 'Ambient air', 'r'), ...ln('air', [38, 553, 564, 553]),
+  // brandstof en pilot
+  port(1190, 322, 'Pilot gas', 'l'), ...ln('gas', [1156, 330, 450, 330], [], { arr: true }),
+  port(1190, 362, 'Main gas', 'l'), ...ln('gas', [1156, 370, 450, 370], [{ tag: 'FC-20112', cv: 'FC-20112', l: 'FV-20112', x: 900, y: 370 }], { arr: true }),
+  // bediening en status
+  Z(700, 60, 520, 215, 'Burner start / stop'), val('BMS_STATE', 720, 90, 'BMS state', '', 150), val('PURGE_TIME', 900, 90, 'Purge time', 's', 120),
+  btn('HS-20177', 720, 130, 'START (PURGE)', 110), btn('HS-20176', 850, 130, 'STOP', 80), btn('HS-20178', 950, 130, 'RESET', 80), sel('HS-20143', 1050, 100, 'Local start permissive 7HS20143'), sel('HS-20180', 1050, 160, 'Main gas selector LEG A / B'),
+  led('HL20217', 720, 190, 'System healthy'), led('HL20222', 720, 208, 'Burner ready'), led('HL20186', 720, 226, 'System running'), led('HL20190', 900, 190, 'Purge position command'), led('HL20213', 900, 208, 'Low fire position proven'), led('HL20276', 900, 226, 'Valve proving failed', 'r'),
+  Z(700, 400, 520, 210, 'Furnace air and fuel'), ai('FT-20134', 720, 430, 'Combustion air flow'), ai('FT-20144', 820, 430, 'Secondary air flow'), ai('FT-20112', 920, 430, 'Fuel gas flow'), ai('FZT-20103', 1020, 430, 'Fluidizing gas flow'),
+  ai('PZT-20133A', 720, 500, 'Fan pressure A'), ai('PZT-20133B', 820, 500, 'Fan pressure B'), ai('PZT-20133C', 920, 500, 'Fan pressure C'), ai('QZT-20136', 1020, 500, 'Hydrocarbons at fan inlet'),
+  led('PS1', 720, 570, 'Field power PS-1'), led('PS2', 860, 570, 'Field power PS-2'), led('PLC', 1000, 570, 'PLC system health'),
+]);
+
+/** ───────────── L3: gastrein (HMI p.2) ───────────── */
+export const bmsGas = BMSL3('BMS-GAS', 'BMS GAS TRAIN', 'furnace gas train (I-2001)', [
+  val('SEL_LEG', 40, 70, 'Selected gas valves – LEG', '', 190),
+  port(4, 200, 'Fuel gas supply (FG)', 'r'), ...ln('gas', [38, 208, 160, 208], [], {}),
+  T(190, 160, 'LEG A', 'glabel b'), ...ln('gas', [160, 208, 640, 208], [{ tag: 'XV-20109A', x: 250, y: 208 }, { tag: 'XV-20111A', x: 500, y: 208 }]),
+  T(190, 300, 'LEG B', 'glabel b'), ...ln('gas', [160, 208, 160, 330, 640, 330, 640, 208], [{ tag: 'XV-20109B', x: 250, y: 330 }, { tag: 'XV-20111B', x: 500, y: 330 }]),
+  ...ln('gas', [375, 208, 375, 110, 780, 110], [{ tag: 'XV-20110A', x: 375, y: 160 }], { arr: true }), port(786, 102, 'Vent A (safe area)', 'l'),
+  ...ln('gas', [375, 330, 375, 430, 780, 430], [{ tag: 'XV-20110B', x: 375, y: 385 }], { arr: true }), port(786, 422, 'Vent B (safe area)', 'l'),
+  ai('PZT-20120', 100, 240, 'Upstream pressure'), ai('PZT-20118A', 300, 232, 'Between valves A'), ai('PZT-20118B', 300, 285, 'Between valves B'),
+  ...ln('gas', [640, 208, 1100, 208], [{ tag: 'FC-20112', cv: 'FC-20112', l: 'FV-20112', x: 760, y: 208 }], { arr: true }), port(1106, 200, 'Main gas to burner', 'l'),
+  pic('FC-20112', 700, 140, 'Fuel gas flow'), ai('FT-20112', 800, 150, 'Fuel gas flow'),
+  ai('PZT-20115A', 680, 240, 'Downstream pressure A'), ai('PZT-20115B', 780, 240, 'Downstream pressure B'), ai('PZT-20115C', 880, 240, 'Downstream pressure C'),
+  led('T_MAIN_HH', 680, 300, 'Main HH vote trip', 'r'), led('T_MAIN_LL', 680, 320, 'Main LL vote trip', 'r'), led('GZL20112C', 680, 340, 'Fuel valve at low fire', 'g'),
+  // pilot
+  port(4, 520, 'Pilot fuel gas', 'r'), ...ln('gas', [38, 528, 1100, 528], [{ tag: 'XV-20119', x: 250, y: 528 }, { tag: 'XV-20121', x: 400, y: 528 }], { arr: true }), port(1106, 520, 'Pilot gas to burner', 'l'),
+  ...ln('gas', [325, 528, 325, 620], [{ tag: 'XV-20120', x: 325, y: 575 }], { arr: true }), port(290, 626, 'Vent (safe area)', 'r'),
+  ai('PZT-20117', 80, 550, 'Pilot upstream pressure'), ai('PZT-20122A', 520, 550, 'Pilot pressure A'), ai('PZT-20122B', 620, 550, 'Pilot pressure B'), ai('PZT-20122C', 720, 550, 'Pilot pressure C'),
+  led('T_PILOT_HH', 520, 615, 'Pilot HH vote trip', 'r'), led('T_PILOT_LL', 520, 635, 'Pilot LL vote trip', 'r'),
+  // stikstof
+  port(4, 700, 'MNP nitrogen supply', 'r'), ...ln('n2', [38, 708, 1000, 708, 1000, 208], [{ tag: 'XV-20127', x: 500, y: 708 }], { arr: true }), led('GZL20127C', 540, 680, 'Nitrogen valve closed', 'g'),
+]);
+
+/** ───────────── L3: interlocks (HMI p.3) ───────────── */
+const TRIPS: [string, string][] = [['FLUID_LL', 'Fluidizing gas low low flow (7FZA2L20103)'], ['PILOT_HH', 'Pilot high high gas pressure vote (7PZYA2H20122)'], ['MAIN_HH', 'Main high high gas pressure vote (7PZYA2H20115)'], ['MAIN_LL', 'Main low low gas pressure vote (7PZYA2L20115)'],
+  ['AIR_LL', 'Combustion air low low pressure vote (7PZYA2L20133)'], ['HC', 'High combustibles level detected (7QZA2H20136)'], ['PILOT_LL', 'Pilot low low gas pressure vote (7PZA2L20122)'], ['ESD_BMS', 'BMS emergency shutdown ESD (7HZS20133)'],
+  ['FURN_HH', 'Furnace outlet high high temperature vote (7TZYA2H20131)'], ['PRE_HH', 'Preheater outlet high high temperature (7TZA2H20139)'], ['FAN', 'Combustion air fan stop trip (7XSHC2001)'], ['ESD_REMOTE', 'Remote emergency (7HZS20170)'], ['ESD_FIELD', 'Field emergency stop (7HZS20121)'],
+  ['PILOT_UP_LL', 'Pilot upstream low pressure at ignition (7PZA2L20117)'], ['MAIN_UP_LL', 'Main upstream low pressure (7PZA2L20120)'], ['FLAME_LOSS', 'Loss of flame in RUN, scanners #1 and #2 (7BZA20140/41)'], ['VENT_MISMATCH', 'Main gas vent valve mismatch (7XA20110A/B)'], ['SAFE_START', 'Safe start check failure']];
+export const bmsIlk = BMSL3('BMS-ILK', 'BMS INTERLOCKS', 'interlocks and permissives (I-2001)', [
+  Z(30, 40, 640, 660, 'Master trip interlocks (T = tripped, FO = first out)'), T(50, 78, 'FO', 'glabel b'), T(80, 78, 'T', 'glabel b'),
+  ...TRIPS.flatMap(([id, text], i): Item[] => [led(`FO_${id}`, 50, 95 + i * 32, '', 'a'), led(`T_${id}`, 80, 95 + i * 32, text, 'r')]),
+  Z(700, 40, 520, 400, 'Purge interlocks (P = permissive proven)'),
+  led('NOFLAME1', 720, 75, 'Flame not detected #1 (7BZS20140)'), led('NOFLAME2', 720, 103, 'Flame not detected #2 (7BZS20141)'), led('GZL20134O', 720, 131, 'Combustion air C/V purge (open) position (7GZS20134O)'), led('GZL20144O', 720, 159, 'Secondary air C/V purge (open) position (7GZS20144O)'),
+  led('GZL20119C', 720, 187, 'Pilot gas valve #1 closed (7GZS20119C)'), led('GZL20121C', 720, 215, 'Pilot gas valve #2 closed (7GZS20121C)'), led('GZL20109AC', 720, 243, 'Main gas valve #1A closed (7GZS20109AC)'), led('GZL20111AC', 720, 271, 'Main gas valve #2A closed (7GZS20111AC)'),
+  led('GZL20109BC', 720, 299, 'Main gas valve #1B closed (7GZS20109BC)'), led('GZL20111BC', 720, 327, 'Main gas valve #2B closed (7GZS20111BC)'), led('GZL20127C', 720, 355, 'Nitrogen valve closed (7GZS20127C)'),
+  Z(700, 460, 520, 160, 'Low fire / light-off interlocks'), led('GZL20134C', 720, 495, 'Combustion air C/V low fire position (7GZS20134C)'), led('GZL20144C', 720, 523, 'Secondary air C/V low fire position (7GZS20144C)'), led('GZL20112C', 720, 551, 'Fuel gas C/V low fire position (7GZS20112C)'),
+  led('HL20217', 720, 590, 'System healthy'), btn('HS-20178', 1050, 585, 'RESET', 90),
+], 780);
+
+/** ───────────── L3: start-sequence flow chart (HMI p.4) ───────────── */
+const dn = (x: number, y1: number, y2: number): Item[] => ln('an', [x, y1, x, y2], [], { arr: true });
+export const bmsStart = BMSL3('BMS-START', 'BMS START SEQ', 'start sequence flow chart (I-2001)', [
+  stp('HL20222', 100, 80, 270, 36, 'BURNER READY (7HL20222)'), ...dn(235, 116, 160), led('HL20143', 250, 128, 'Start permissive (7HL20143)'),
+  stp('HL20226', 100, 160, 270, 36, 'PURGE SEQUENCE ENABLED (7HL20226)'), ...dn(235, 196, 240),
+  stp('HL20190', 100, 240, 270, 36, 'PURGE POSITION COMMAND (7HL20190)'), ...dn(235, 276, 320), led('HL20227', 250, 288, 'Purge position interlocks proven (7HL20227)'),
+  stp('HL20228', 100, 320, 270, 36, 'PURGE IN PROGRESS (7HL20228)\nvalve proving leg A / B'), val('PURGE_TIME', 390, 328, 'Time left', 's', 110), ...dn(235, 356, 400),
+  stp('HL20214', 100, 400, 270, 36, 'PURGE COMPLETE (7HL20214)'), ...dn(235, 436, 480),
+  stp('HL20220', 100, 480, 270, 36, 'IGNITION SEQUENCE ENABLED (7HL20220)'),
+  ...ln('an', [235, 516, 235, 590, 700, 590, 700, 540], [], { arr: true }),
+  stp('HL20191', 560, 480, 270, 36, 'LOW FIRE POSITION COMMAND (7HL20191)'), led('HL20213', 850, 488, 'Low fire interlocks proven (7HL20213)'), ...dn(700, 480, 440),
+  stp('HL20223', 560, 400, 270, 36, 'TRIAL FOR PILOT IGNITION (7HL20223) – 10 s'), led('HL20211', 850, 408, 'Pilot flame detected (7HL20211)'), ...dn(700, 400, 360),
+  stp('HL20229', 560, 320, 270, 36, 'PILOT FLAME ESTABLISHING (7HL20229) – 3 s'), led('HL20215', 850, 328, 'Pilot valves energized (7HL20215)'), ...dn(700, 320, 280),
+  stp('HL20221', 560, 240, 270, 36, 'TRIAL FOR MAIN BURNER IGNITION (7HL20221) – 10 s'), led('HL20216', 850, 248, 'Main gas valves energized (7HL20216)'), led('HL20212', 850, 266, 'Main flame detected'), ...dn(700, 240, 160),
+  stp('HL20186', 560, 120, 270, 36, 'SYSTEM RUNNING (7HL20186)'),
+  btn('HS-20177', 900, 560, 'START', 80), btn('HS-20176', 990, 560, 'STOP', 80), btn('HS-20178', 1080, 560, 'RESET', 80), val('BMS_STATE', 900, 610, 'BMS state', '', 150),
+]);
+
+/** ───────────── L3: valve-proving flow chart (HMI p.5) ───────────── */
+const VPS: [string, string][] = [['closeVent', 'CLOSE VENT VALVE'], ['ventClosed', 'VENT VALVE CLOSED'], ['open2nd', 'LEAK TEST 1ST BLOCK VALVE\nOPEN 2ND BLOCK VALVE'], ['lt1a', 'LEAK TEST 1ST BLOCK VALVE\nLEAK TEST 1 PASS (3 s)'], ['lt1b', 'LEAK TEST 1ST BLOCK VALVE\nLEAK TEST 2 PASS (22 s)'],
+  ['open1st', 'LEAK TEST 2ND BLOCK VALVE\nOPEN 1ST BLOCK VALVE'], ['lt2a', 'LEAK TEST 2ND BLOCK VALVE\nLEAK TEST 1 PASS (3 s)'], ['lt2b', 'LEAK TEST 2ND BLOCK VALVE\nLEAK TEST 2 PASS (22 s)']];
+const proveCol = (L: 'A' | 'B', x: number): Item[] => [
+  T(x + 40, 62, `LEG ${L} MAIN GAS VALVES`, 'glabel b'),
+  ...VPS.flatMap(([k, l], i): Item[] => [stp(`VP_${L}_${k}`, x, 80 + i * 72, 250, 46, l), ...(i < VPS.length - 1 ? ln('an', [x + 125, 126 + i * 72, x + 125, 152 + i * 72], [], { arr: true }) : [])]),
+  led(`PASS${L}`, x + 40, 80 + 8 * 72, `LEG ${L} VALVE PROVING PASSED`, 'g'),
+  ai(`PZT-20118${L}`, x + 280, 190, `Proving pressure ${L}`), xv(`XV-20109${L}`, x + 300, 300, false, `1st valve ${L}`), xv(`XV-20111${L}`, x + 360, 300, false, `2nd valve ${L}`), xv(`XV-20110${L}`, x + 420, 300, false, `Vent valve ${L}`),
+];
+export const bmsProve = BMSL3('BMS-PROVE', 'BMS VALVE PROVING', 'valve proving sequence flow chart', [
+  ...proveCol('A', 40), ...proveCol('B', 640),
+  val('SEL_LEG', 480, 40, 'Selected leg', '', 120), led('HL20276', 700, 38, 'VALVE PROVING FAILED (7HL20276)', 'r'),
+], 840);
+
+/** ───────────── L3: BMS-alarmen (alarmtabel in src/ui/screens/activatorDisplays.ts) ───────────── */
+export const bmsAlm = BMSL3('BMS-ALM', 'BMS ALARMS', 'alarms and first-out', [
+  val('BMS_STATE', 40, 70, 'BMS state', '', 150), val('FIRST_OUT', 260, 70, 'First out', '', 420), btn('HS-20178', 720, 66, 'RESET', 90), led('HL20217', 40, 110, 'System healthy'), led('HL20186', 200, 110, 'System running'),
+]);
+
+export const ACT_SKETCHES: Sketch[] = [catActScreen, seq2001, bmsMain, bmsGas, bmsIlk, bmsStart, bmsProve, bmsAlm];
 void [HX, PU, pic];

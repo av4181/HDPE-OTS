@@ -2,7 +2,7 @@ import { killScreen, t3001Screen, pk5001Screen, gearScreen, pelletScreen, lpsrSc
 import { treatScreen, analScreen, hpsrScreen, lpsrcScreen, lsrScreen, sflScreen, solvScreen } from '../../scenarios/screens/l2';
 import { lpsr2Screen, lpsr1Screen, lprecScreen, lirScreen, hpcondScreen, hprecScreen } from '../../scenarios/screens/solvent';
 import { ACT_SKETCHES } from '../../scenarios/screens/activator';
-import { BMS_L3_DISPLAYS } from './bmsHmi';
+import { bmsAlarmsDisplay } from './activatorDisplays';
 import { sketchDisplay } from '../sketchDisplay';
 import { withFilterPanel, withGcPanel, withSamplePanel } from '../gcPanel';
 
@@ -30,4 +30,4 @@ export const hprecDisplay = sketchDisplay(hprecScreen);
 
 /** catalyst activator: L2 + L3-schermen (BMS-HMI, SEQ-2001); het alarmscherm is in activatorDisplays.ts uitgebreid met een tabel */
 export const catActivationDisplay = sketchDisplay(ACT_SKETCHES[0]);
-export const ACT_L3_DISPLAYS = [...ACT_SKETCHES.slice(1).map((k) => sketchDisplay(k)), ...BMS_L3_DISPLAYS];
+export const ACT_L3_DISPLAYS = [...ACT_SKETCHES.slice(1).filter((k) => k.id !== 'BMS-ALM').map((k) => sketchDisplay(k)), bmsAlarmsDisplay];

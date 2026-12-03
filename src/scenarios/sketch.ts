@@ -11,7 +11,7 @@ import { MODE_CFG, MOTOR_CFG, VALVE_CFG } from './dcCfg';
  */
 export type GemKind = 'ai' | 'pid' | 'xv' | 'mot' | 'sel' | 'cv' | 'lv' | 'lc';
 /** leidingkleur (medium): hc = koolwaterstof-vloeistof/slurry, gas = HC-gas, pw = water, n2 = stikstof, cat = katalysator, pow = poeder, ste = stoom, fl = fakkel, an = analyse, sol = solvent/LSR */
-export type Medium = 'hc' | 'gas' | 'pw' | 'n2' | 'cat' | 'pow' | 'ste' | 'fl' | 'an' | 'sol';
+export type Medium = 'air' | 'hc' | 'gas' | 'pw' | 'n2' | 'cat' | 'pow' | 'ste' | 'fl' | 'an' | 'sol';
 export type Item =
   | { t: 'pipe'; p: number[]; th?: boolean; dash?: boolean; c?: Medium; arr?: boolean }
   | { t: 'port'; x: number; y: number; l: string; d: 'l' | 'r'; to?: string }
@@ -24,6 +24,8 @@ export type Item =
   | { t: 'led'; k: string; x: number; y: number; l: string; c?: 'g' | 'r' | 'a' | 'w' }
   /** waardeveld (tekst of getal) uit act.sig */
   | { t: 'val'; k: string; x: number; y: number; l: string; u?: string; w?: number }
+  /** stap in een flowchart: vak met tekst dat oplicht als act.sig[k] waar is */
+  | { t: 'stp'; k: string; x: number; y: number; w: number; h: number; l: string }
   /** drukknop: schrijft SP=1 naar het apparaat (puls) */
   | { t: 'btn'; tag: string; x: number; y: number; l: string; w?: number }
   | { t: 'g'; k: GemKind; tag: string; x: number; y: number; ref?: string; l?: string; v?: boolean; d?: string };
@@ -50,6 +52,7 @@ export const mot = (tag: string, x: number, y: number, d?: string): Item => ({ t
 export const sel = (tag: string, x: number, y: number, d?: string): Item => ({ t: 'g', k: 'sel', tag, x, y, d });
 export const led = (k: string, x: number, y: number, l: string, c: 'g' | 'r' | 'a' | 'w' = 'g'): Item => ({ t: 'led', k, x, y, l, c });
 export const val = (k: string, x: number, y: number, l: string, u?: string, w?: number): Item => ({ t: 'val', k, x, y, l, u, w });
+export const stp = (k: string, x: number, y: number, w: number, h: number, l: string): Item => ({ t: 'stp', k, x, y, w, h, l });
 export const btn = (tag: string, x: number, y: number, l: string, w?: number): Item => ({ t: 'btn', tag, x, y, l, w });
 /** regelklep die de OP van een bestaande regelaar toont */
 export const cv = (ref: string, x: number, y: number, l: string): Item => ({ t: 'g', k: 'cv', tag: ref, x, y, ref, l });

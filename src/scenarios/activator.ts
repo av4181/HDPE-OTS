@@ -321,6 +321,7 @@ export function addActivator(plant: Plant): ActivatorSystem {
   dc['XV-20130'].conditions = [
     { id: 'BED_HOT', text: 'Activator bed temperature above 100 °C: cool down first (TCSA-20113)', blocking: () => !bedCold(), bypassed: false },
     { id: 'NOT_DONE', text: 'Unloading is only allowed after the activation is completed or aborted (7HL20120G / 7HL20120B)', blocking: () => !seq.unloadPermit, bypassed: false },
+    { id: 'VEL', text: 'Fluidizing velocity must be at Vinit (7SY20101 = Vinit) to keep the grid plate free during unloading', blocking: () => Math.abs(phys.velocity - (seq.recipe?.vInit ?? 3.5)) > 0.5, bypassed: false },
     { id: 'S2001_OPEN', text: 'Catalyst loading vessel dump valve XV-20103 not closed', blocking: () => dc['XV-20103'].pv !== 0, bypassed: false },
   ];
   dc['C-2001'].conditions = [{ id: 'HC', text: 'Combustible gas detected at the fan inlet (QZA2H20136): start inhibited', blocking: () => ais['QZT-20136'].pv >= 20, bypassed: false }];
@@ -384,6 +385,9 @@ export function addActivator(plant: Plant): ActivatorSystem {
     }
     if (!n2On && fc101.target === 'CAS') { fc101.target = 'MAN'; fc101.out = fc104.out; }
     if (!airOn && fc104.target === 'CAS') { fc104.target = 'MAN'; fc104.out = fc101.out; }
+    // CN3 (7FC20101.MV_TRKON / 7FC20104.MV_TRKON): de regelaar van het niet-actieve gas volgt continu de uitgang van de actieve (stootvrije gasomschakeling)
+    if (airOn && !n2On && fc101.target === 'MAN') fc101.out = fc104.out;
+    if (n2On && !airOn && fc104.target === 'MAN') fc104.out = fc101.out;
 
     // 3. kleppen en stromen
     vpos.comb = rate(vpos.comb, fca134.out / 100, dt);
@@ -473,6 +477,8 @@ export function addActivator(plant: Plant): ActivatorSystem {
     sig[ids.close] = flag(L, 'closeVent'); sig[ids.open2] = flag(L, 'open2nd'); sig[ids.l1a] = flag(L, 'lt1a'); sig[ids.l1b] = flag(L, 'lt1b');
     sig[ids.open1] = flag(L, 'open1st'); sig[ids.l2a] = flag(L, 'lt2a'); sig[ids.l2b] = flag(L, 'lt2b'); sig[`PASS${L}`] = () => bms.prove[L].passed;
   }
+  sig.NOFLAME1 = () => !bms.scannerSees(0); sig.NOFLAME2 = () => !bms.scannerSees(1);
+  for (const L of ['A', 'B'] as const) for (const k of ['closeVent', 'ventClosed', 'open2nd', 'lt1a', 'lt1b', 'open1st', 'lt2a', 'lt2b']) sig[`VP_${L}_${k}`] = flag(L, k);
   // trip-signalen: T<id> (actief), FO<id> (first-out)
   for (const t of bms.trips) { sig[`T_${t.id}`] = () => bms.now.has(t.id) || (bms.state === 'TRIPPED' && bms.latched.has(t.id) && t.cond()); sig[`FO_${t.id}`] = () => bms.firstOut === t.id; }
 

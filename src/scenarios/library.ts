@@ -1,6 +1,7 @@
 import type { ScenarioDef, World } from './engine';
 import { ZG_STARTUP } from './zgStartup';
 import { IMT_STARTUP } from './imtStartup';
+import { ACT_STARTUP } from './activatorStartup';
 
 const alarmAcked = (t: World, id: string): boolean => {
   const a = t.plant.alarms.alarms.get(id);
@@ -89,4 +90,5 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   ZG_STARTUP,
   IMT_STARTUP,
+  ACT_STARTUP,
 ];

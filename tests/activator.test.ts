@@ -101,6 +101,13 @@ describe('activator package', () => {
     expect(act.seq.state).toBe('IDLE');
     expect(act.seq.msg).toContain('empty');
   });
+  it('CN3: a blowback cycle starts about 10 s after the filter is switched on', () => {
+    const { plant, act, e } = prep();
+    e.dc('HS-20122').sp = 1; e.dc('HS-20124').sp = 1; run(plant, 5);
+    expect(act.filt.cycleOn).toBe(false);
+    run(plant, 8);
+    expect(act.filt.cycleOn).toBe(true);
+  });
   it('internal filter blowback runs a full cycle on high differential pressure and cleans the filter', () => {
     const { plant, act, e } = prep();
     e.dc('HS-20122').sp = 1; e.dc('HS-20124').sp = 1;

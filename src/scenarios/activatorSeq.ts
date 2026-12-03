@@ -129,6 +129,7 @@ export class Seq2001 {
   abort(): boolean {
     if (this.state !== 'HELD') { this.msg = 'Put the sequence in HOLD before STOP/ABORT'; return false; }
     this.state = 'ABORTED';
+    this.setFluid(0); this.vSp = this.recipe?.vInit ?? 3.5; // afbreken: stikstof en Vinit, de oven stopt
     this.env.dc('HS-20142').sp = 0; this.env.dc('HS-20142').casSp = 0; // furnace off
     this.furnaceOff = true;
     this.env.event('SEQ-2001', 'Sequence aborted – furnace stop');
@@ -211,7 +212,8 @@ export class Seq2001 {
       }
       if (this.tDone && this.vDone && this.fDone && !e.bms.running) {
         this.state = 'COMPLETE';
-        e.event('SEQ-2001', 'Catalyst activation completed (7HS20120G)');
+        this.vSp = this.recipe!.vInit; // CN3: fluidisatiegas verlagen voor het leegmaken (SY = Vinit)
+        e.event('SEQ-2001', 'Catalyst activation completed (7HS20120G) – fluidizing velocity back to Vinit for unloading');
       }
     }
 
@@ -230,7 +232,7 @@ export class Seq2001 {
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 export type FilterState = 'OFF' | 'STANDBY' | 'DELAY' | 'PULSE' | 'PAUSE';
 
-export const FILTER_CFG = { initialDelay: 5, pulse: 1, pause: 5, override: 1800, dpSet: 0.006 };
+export const FILTER_CFG = { startDelay: 10, initialDelay: 5, pulse: 1, pause: 5, override: 1800, dpSet: 0.006 };
 const VALVES = ['XV-20177', 'XV-20178', 'XV-20179', 'XV-20180'];
 
 export class Seq2002 {
@@ -264,8 +266,11 @@ export class Seq2002 {
     const manual = e.pb('HS-20125');
     const dpAlarm = e.ai('PDT-20142').pv >= FILTER_CFG.dpSet;
     if (this.state === 'OFF' || this.state === 'STANDBY') {
+      const was = this.state;
       this.state = this.permissive ? 'STANDBY' : 'OFF';
       this.cycleOn = false;
+      // CN3: na het aanzetten van 7HS20122/7HS20124 start na een vaste vertraging (10 s) een blowback-cyclus
+      if (this.permissive && was === 'OFF') this.overrideT = FILTER_CFG.override - FILTER_CFG.startDelay;
       if (this.permissive) {
         this.overrideT += dt;
         if (dpAlarm || manual || this.overrideT >= FILTER_CFG.override) { this.state = 'DELAY'; this.t = 0; this.cycleOn = true; this.valveIdx = 0; this.overrideT = 0; }

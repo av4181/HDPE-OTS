@@ -241,6 +241,15 @@ Bronnen: 15809-CN1 (BMS), CN2 (filter-blowback), CN3 (sequentie), CN4 (complexe 
 - **Malfuncties** (`act.mal`): pilotFail, scanner, leak per klep, fuelSupplyLow, fanTrip, hcLel, dryerFail, n2Loss, fluidBlock, s2001P, tcDrift.
 - **Afwijkingen / aannames**: Tinit = 92,5 °C afgeleid; CN3 noemt lucht waar Unipetrol handmatig N2 in de ramps gebruikt (CN3 gevolgd); pilot blijft aan na PFEP; HS-tagnamen in de documenten zijn niet overal consistent; UA-, C- en lekwaarden en de purge/low-fire-kleppositie zijn schattingen; %O2-schaal 100 = lucht. CRPREP bevat nog een dubbele (placeholder) activatiefunctie.
 
-### v0.22b – HMI-conforme BMS-schermen en CR CAT PREP
-- **CRPREP** ("CR CAT PREP") is nu het ene L2-scherm van de activator (de oude dubbele placeholder met twee treinen en het tabblad CATACT zijn verwijderd). Tegels naar BMS en SEQ-2001.
-- **L3 BMS-schermen** (`src/ui/screens/bmsHmi.ts`) volgen de plaatsing van 15809-HMI-01: Main, Furnace Gas Train, Interlocks (FO/T/P), Start Sequence, Valve Proving en Alarms met de linker navigatiekolom en de System Healthy/Failure-banner. Bellen en kleppen openen het faceplate. De Czech/English-knoppen zijn nog niet functioneel.
+### v0.22b – BMS-schermen in OTS-stijl en CR CAT PREP
+- **CRPREP** ("CR CAT PREP") is het ene L2-scherm van de activator (oude placeholder met twee treinen en tabblad CATACT verwijderd).
+- **L3 BMS-schermen** (BMS-MAIN, BMS-GAS, BMS-ILK, BMS-START, BMS-PROVE, BMS-ALM) gebruiken dezelfde sketch-engine en symbolen (kleppen, vaten, gems, faceplates, leidingkleuren) als de andere OTS-schermen. De inhoud volgt 15809-HMI-01; nieuwe items: `led`, `val`, `btn`, `stp` (stapvak) en medium `air`.
+- Niet overgenomen uit de thermal-oxidizer-repo (geen toegang vanuit deze sessie): de BMS is hier opnieuw opgebouwd volgens CN1.
+
+### v0.23 – Scenario U3: opstart chroomkatalysator-activator PK-2002
+- Nieuw opstartscenario **U3-ACT** (Scenarios → "U3 · Opstart chroomkatalysator-activator PK-2002"). De operator krijgt links van het scherm per stap *wat, waarom, let op, bewaak (live)* en *voorwaarden* (live afgevinkt), rechts de volgorde, het opstartblad (profielwaarden), kernwaarden en een voortgangsbalk. De gids gebruikt het bestaande mechanisme van U2-IMT.
+- 32 stappen in 6 fasen: A voorbereiding · B profiel, filter-blowback, luchtdroger, SEQ_INTLK, N₂-fluidisatie · C laden (S-2001 → R-2001) · D oven via het BMS (ventilator, purge 125 s, valve proving, ontsteking, cascade) · E activatiesequentie (6 segmenten) · F leegmaken in de tote bin en afronden. Bronnen: CN3, CN4, CN1 en INEOS OM hoofdstuk 3 (OG 3.1–3.9).
+- Stappen worden gecontroleerd tegen de echte toestand (BMS, SEQ-2001, regelaars, kleppen); handwerk in het veld (PPE, tote bin, gewichten) is een bevestigstap. Straffen: BMS-trip, HOLD/abort, bed > 905 °C, filterfout, activatiegraad < 90 %.
+- `@SIGNAAL` in `watch`/`keyTags` toont lampen en waarden van het activatorpakket (bv. `@BMS_STATE`).
+- CN3-aanpassingen: blowback start 10 s na het aanzetten van het filter; na COMPLETE/ABORT gaat de snelheid naar Vinit en wordt XV-20130 alleen vrijgegeven bij SY = Vinit; de regelaar van het niet-actieve fluidisatiegas volgt continu de uitgang van de actieve (MV-tracking), zodat de omschakeling lucht → N₂ geen FLUID_LL-trip meer geeft.
+- Test `tests/activatorStartup.test.ts` voert de hele gids uit voor profiel 1 en profiel 2 (100 % score, geen straffen).
