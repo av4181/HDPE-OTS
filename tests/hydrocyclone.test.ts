@@ -26,4 +26,17 @@ describe('Hydrocyclone (D-SPICE)', () => {
     expect(r.wLightRej).toBeGreaterThan(0.02);
     expect(0.1 * r.wLightRej + 0.9 * r.wLightOut).toBeCloseTo(0.02, 9);
   });
+  it('Av volgt uit de referentietoestand: ṁ₀/√(ρ₀·ΔP₀) en het debiet komt bij ΔP₀ terug', () => {
+    const c = new Hydrocyclone({ liners: 8, refMassFlow: 0.4, refDp: 2.2e5, refDensity: 700 });
+    expect(c.av).toBeCloseTo(0.4 / Math.sqrt(700 * 2.2e5), 12);
+    expect(c.inletFlow(2.2e5, 700).m).toBeCloseTo(8 * 0.4, 2);
+  });
+  it('ActiveLiners: minder liners geven bij gelijke ΔP minder debiet, en dpForFlow is de inverse', () => {
+    const c = new Hydrocyclone({ liners: 10, refMassFlow: 0.3, refDp: 2e5, refDensity: 800 });
+    const full = c.inletFlow(2e5, 800).m;
+    c.activeLiners = 5;
+    expect(c.inletFlow(2e5, 800).m).toBeCloseTo(full / 2, 2);
+    const m = 0.9;
+    expect(c.inletFlow(c.dpForFlow(m, 800), 800).m).toBeCloseTo(m, 2);
+  });
 });

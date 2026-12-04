@@ -241,9 +241,9 @@ const steps: GuideStep[] = [
   },
   {
     id: 'd-hc', phase: 'D', title: 'Hydrocyclone-bovenstroom en spoeling opvoeren', confirm: true, screen: 'SLURRY',
-    doit: 'Verhoog de bovenstroom van de hydrocyclone mee met de productie (stappen van ± 1000 kg/h) en verhoog de koelspoeling op de hydrocyclonepomp(en). Neem de 2e hydrocyclone in dienst als de slurryverwarmer overbelast raakt (stoomklep > 60 % of ΔT < 15 °C). Bevestig als dit gedaan is.',
+    doit: 'Verhoog de overloop van de hydrocyclone (FIC-30181/30281, ontwerp 130 m³/h, stappen van ± 10 m³/h; de regelaar stuurt het toerental van P-3003 aan) mee met de productie en let op ΔP (PDI-30181/30281, alarm > 1,8 bar) en de onderloop-solids (QI-30183/30283, alarm > 50 %wt; HIC-30175 regelt de onderloop). Verhoog ook de koelspoeling op de hydrocyclonepomp(en). Neem de 2e hydrocyclone in dienst als de slurryverwarmer overbelast raakt (stoomklep > 60 % of ΔT < 15 °C). Bevestig als dit gedaan is.',
     why: 'De hydrocyclone concentreert de slurry: hoe meer poeder, hoe meer bovenstroom (solvent zonder poeder) je terug naar de reactor moet laten gaan om het poedergehalte uit de reactor te verhogen. Zonder opvoeren blijft de slurry te dun en moet de slurryverwarmer (V-4001 voeding) onnodig veel solvent verdampen.',
-    watch: ['TIC-40203', 'TIC-40213'], ref: 'Slide “Reactor startup (2)” stap 11–12, OG stap 80–81',
+    watch: ['FIC-30181', 'FIC-30281', 'PDI-30181', 'PDI-30281', 'QI-30183', 'QI-30283', 'TIC-40203', 'TIC-40213'], ref: 'Slide “Reactor startup (2)” stap 11–12, OG stap 80–81',
   },
   {
     id: 'd-solids', phase: 'D', title: 'Solids-in regeling in dienst vanaf 32 %wt', screen: 'REACT1',

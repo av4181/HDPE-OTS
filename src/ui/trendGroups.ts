@@ -128,11 +128,21 @@ export const TREND_GROUPS: TrendGroup[] = [
     ],
   },
   {
-    id: 'HC', title: 'Hydrocyclones', span: 3600,
-    note: 'Druk en solids van de hydrocyclone-banken en de overhead-flows.',
+    id: 'HC', title: 'Hydrocyclones S-3001A/B', span: 3600,
+    note: 'Meer onderloop (klep HIC-30175 open) = lagere onderloop-solids en lagere ΔP-verhouding; meer overloop (P-3003 sneller) = hogere cycloon-ΔP (∝ Q²), dikkere onderloop. ΔP > 1,8 bar = alarm; onderloop-solids > 50 %wt = alarm (verstoppingsrisico).',
     pens: [
-      ai('PI-30181', 'P R1', 0, 20), ai('PI-30281', 'P R2', 0, 20), pv('FIC-30181', 'Over R1', 0, 60000), pv('FIC-30281', 'Over R2', 0, 60000),
-      ai('QI-30181', 'Solids R1', 0, 60), ai('QI-30281', 'Solids R2', 0, 60),
+      ai('QI-30181', 'Voeding %wt A', 0, 60), ai('QI-30183', 'Onderloop %wt A', 0, 70),
+      ai('PDI-30181', 'ΔP cycloon A', 0, 4), ai('PI-30181', 'P voeding A', 20, 50),
+      pv('FIC-30181', 'Overloop A', 0, 200), sp('FIC-30181', 'SP overloop A', 0, 200), ai('FI-30182', 'Onderloop A', 0, 150), pv('SIC-30143', 'Toerental A', 0, 1600),
+    ],
+  },
+  {
+    id: 'HC2', title: 'Hydrocyclones S-3001B', span: 3600,
+    note: 'Zelfde set voor straat B (R-3002).',
+    pens: [
+      ai('QI-30281', 'Voeding %wt B', 0, 60), ai('QI-30283', 'Onderloop %wt B', 0, 70),
+      ai('PDI-30281', 'ΔP cycloon B', 0, 4), ai('PI-30281', 'P voeding B', 20, 50),
+      pv('FIC-30281', 'Overloop B', 0, 200), sp('FIC-30281', 'SP overloop B', 0, 200), ai('FI-30282', 'Onderloop B', 0, 150), pv('SIC-30243', 'Toerental B', 0, 1600),
     ],
   },
 ];

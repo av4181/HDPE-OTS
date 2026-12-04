@@ -8,7 +8,9 @@ function strip(S: 'A' | 'B', ox: number, rx: 'REACT1' | 'REACT2', rn: string, ba
   const o = (x: number) => x + ox;
   return [
     port(o(4), 74, `Slurry from ${rn} (PFD 303)`, 'r', rx), ...ln('hc', [o(38), 82, o(200), 82, o(200), 130], [], { arr: true }),
-    ai(`QI-30${a}81`, o(30), 112), ai(`PI-30${a}81`, o(30), 146),
+    ai(`QI-30${a}81`, o(30), 104, 'Feed solids'), ai(`PI-30${a}81`, o(30), 134, 'Feed pressure'), ai(`PDI-30${a}81`, o(30), 164, 'Cyclone ΔP'), ai(`FI-30${a}83`, o(236), 86, 'Feed flow'),
+    ai(`PI-30${a}82`, o(236), 112, 'Pump suction'), ai(`PI-30${a}83`, o(455), 205, 'Pump discharge'), ai(`QI-30${a}84`, o(455), 175, 'Overflow solids'),
+    ai(`QI-30${a}83`, o(380), 235, 'Underflow solids'), ai(`FI-30${a}82`, o(380), 262, 'Underflow flow'),
     V(o(176), 130, 48, 80, `S-3001${S}`, 'hop'),
     // overloop (heldere solvent) via pomp P-3003 + regelklep terug naar de reactor
     ...ln('sol', [o(224), 148, o(450), 148], [{ tag: `FIC-30${a}81`, cv: `FIC-30${a}81`, l: `FCV-30${a}81`, x: o(390), y: 148 }], { arr: true }), ...pump(o(290), 148, `P-3003${S}`, `HS-30${a}43`),

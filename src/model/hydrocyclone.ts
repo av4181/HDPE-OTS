@@ -13,6 +13,11 @@ export interface HydrocycloneCfg {
   /** admittance per liner [m²] */
   av?: number;
   liners?: number;
+  /** Kalibratie uit een referentietoestand (K-Spice HydroCyclone.pdf, par. 3.1): Av = ṁ₀/√(ρ₀·ΔP₀).
+   *  Wordt gebruikt als `av` niet is opgegeven. Zoals in het PDF is ṁ₀ het debiet per liner [kg/s]; de totale stroom is Nl·ṁ₀. */
+  refMassFlow?: number;
+  refDp?: number; // Pa, ΔP inlaat→uitlaat in de referentietoestand
+  refDensity?: number; // kg/m³
   /** tabel PDR → reject ratio [%] (reject = deel van de inlaatstroom dat naar de reject gaat) */
   pdr?: number[];
   ratio?: number[];
@@ -41,14 +46,20 @@ export interface HydrocycloneState {
 export class Hydrocyclone {
   readonly av: number;
   readonly liners: number;
+  /** aantal actieve liners (ActiveLiners); standaard alle liners. De rest staat buiten bedrijf. */
+  activeLiners: number;
   readonly kfgmx: number;
   readonly sepMethod: 'none' | 'efficiency';
   readonly effic: number;
   private curve: Spline;
 
   constructor(cfg: HydrocycloneCfg = {}) {
-    this.av = cfg.av ?? 9.11e-5;
+    const calib = cfg.refMassFlow !== undefined && cfg.refDp !== undefined && cfg.refDensity !== undefined && cfg.refDp > 0 && cfg.refDensity > 0
+      ? cfg.refMassFlow / Math.sqrt(cfg.refDensity * cfg.refDp)
+      : undefined;
+    this.av = cfg.av ?? calib ?? 9.11e-5;
     this.liners = cfg.liners ?? 1;
+    this.activeLiners = this.liners;
     this.kfgmx = cfg.kfgmx ?? 0.01;
     // 'efficiency' met ongeldige waarde → 'none' (zoals in D-SPICE)
     const eff = cfg.effic ?? 0;
@@ -70,8 +81,14 @@ export class Hydrocyclone {
 
   /** totaaldebiet door alle liners [kg/s] uit ΔP in→out [Pa] en dichtheid [kg/m³] */
   inletFlow(dpIn: number, rho: number): FlowEval {
-    const e = orifice(this.av * this.liners, rho, dpIn, 1000, this.kfgmx);
+    const e = orifice(this.av * this.activeLiners, rho, dpIn, 1000, this.kfgmx);
     return e;
+  }
+
+  /** omgekeerd: ΔP in→uit [Pa] die bij een inlaatdebiet [kg/s] hoort, ΔP = (ṁ/(Nl·Av))²/ρ */
+  dpForFlow(m: number, rho: number): number {
+    const k = this.av * Math.max(1, this.activeLiners);
+    return (m / k) ** 2 / Math.max(1, rho);
   }
 
   /** stationaire toestand voor gegeven drukken [Pa] en dichtheid */

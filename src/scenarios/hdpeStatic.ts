@@ -2,6 +2,7 @@ import { AnalogInput } from '../dcs/ai';
 import { DiscreteDevice } from '../dcs/discrete';
 import { Pid } from '../dcs/pid';
 import type { Plant } from '../dcs/plant';
+import { HydrocycloneStage, STAGE_DESIGN, type StageIn, type StageOut } from '../model/hydrocycloneStage';
 import type { LimitSpec } from '../dcs/limits';
 import { ReactorProcess } from './reactorProcess';
 import { addSurgeTank, type CoolingSystem } from './surgeTank';
@@ -144,18 +145,47 @@ export function addStaticSections(plant: Plant, dc: Record<string, DiscreteDevic
     cl.loop.absorb(rxs);
   });
 
-  // ---- Hydrocyclone-straten (PFD 303): overloop = heldere solvent uit de reactorvoeding (HSR+LSR), gekoppeld aan de echte voedingsflows ----
+  // ---- Hydrocyclone-straten (PFD 303, S-3001A/B): lichte trap met ontwerpdata uit de sizing basis (zie model/hydrocycloneStage.ts) ----
+  // Operator regelt: P-3003 (aan/uit, toerental SIC, debietregelaar FIC in CAS), onderloopklep HIC-30175. Hij volgt: ΔP cycloon, drukken, solids in/over/onder en de flows.
+  const stages: HydrocycloneStage[] = [];
+  const stageOut: StageOut[] = [];
   for (const n of [1, 2] as const) {
-    const hs = n === 1 ? 'FIC-30101' : 'FIC-30141', ls = n === 1 ? 'FIC-30103' : 'FIC-30143', a = n;
-    const feed = () => plant.pid(hs).pv + plant.pid(ls).pv;
-    const u = n === 1 ? 'R3001' : 'R3002', nm = `S-3001${n === 1 ? 'A' : 'B'}`;
-    let ovf = feed() * 0.7;
-    const fc: Pid = plant.addModule(new Pid(ctx, `FIC-30${a}81`, `${nm} overflow (clear solvent) flow`, u, 'kg/h', 0, 30000, () => ({ pv: ovf, status: 'GOOD' }), [], { kp: 0.6, ti: 8, direct: false, deadband: 0 }, { sp: ovf, out: 50, mode: 'MAN' }));
-    reg(u, `FIC-30${a}81`);
-    for (const [lb, pth, g] of [['PV', 'PV', () => fc.pv], ['SP', 'SP', () => fc.sp], ['OUT', 'OUT', () => fc.out]] as const) plant.historian.register({ module: `FIC-30${a}81`, path: `FIC-30${a}81/PID1/${pth}.CV`, label: lb, eu: lb === 'OUT' ? '%' : 'kg/h', lo: 0, hi: lb === 'OUT' ? 100 : 30000, get: g });
-    plant.onPre((dt) => { ovf += (feed() * 0.7 - ovf) * (1 - Math.exp(-dt / 10)); fc.out = Math.max(0, Math.min(100, ovf / 300)); fc.sp = ovf; });
-    ai(u, `PI-30${a}81`, `${nm} feed pressure`, 'barg', 0, 20, 9, 1, 0.003, () => 8 + feed() / 7000);
-    ai(u, `QI-30${a}81`, `${nm} feed solids`, '%', 0, 60, 35, 1, 0.003, () => 35);
+    const a = n, S = n === 1 ? 'A' : 'B', u = n === 1 ? 'R3001' : 'R3002', nm = `S-3001${S}`, rx = rxs[n - 1];
+    const st = new HydrocycloneStage();
+    stages.push(st);
+    const mot = `HS-30${a}43`;
+    motor(u, mot, `${nm} overflow recycle pump P-3003${S}`, 1);
+    let nAct = 800; // rpm (werkelijk, met uitloop)
+    let qOver = STAGE_DESIGN.qOver0;
+    let pos = STAGE_DESIGN.posUnder0;
+    const sic = flowPid(u, `SIC-30${a}43`, `${nm} pump P-3003${S} speed controller (VFD, cascade: from FIC-30${a}81)`, 'rpm', 0, 1600, 800, 50, 'AUTO');
+    const fic = realPid(u, `FIC-30${a}81`, `${nm} overflow (recycle) flow controller (cascade: SP of pump speed)`, 'm³/h', 0, 200, () => qOver, { kp: 0.5, ti: 10, direct: false }, STAGE_DESIGN.qOver0, sic.spToOut(sic.sp), [{ param: 'LO_ALM', limit: 90, priority: 'WARNING' }]);
+    sic.primary = fic; fic.secondary = sic; sic.setMode('CAS');
+    const hicP = realPid(u, `HIC-30175${S}`, `${nm} underflow (product) valve PCV-30175${S} – hand control (PV = valve position)`, '%', 0, 100, () => pos, { kp: 0, ti: 1e9, direct: false }, 50, 50);
+    hicP.setMode('MAN');
+    const phiIn = () => rx.w * rx.dens / 950;
+    const rhoLiq = () => (1 - rx.w) / (1 / rx.dens - rx.w / 950);
+    const input = (): StageIn => ({ phiIn: phiIn(), rhoLiq: rhoLiq(), qOver, posUnder: pos, nRatio: nAct / 800, pReactor: plant.pid(n === 1 ? 'PIC-30138' : 'PIC-30175').pv, circ: dc[n === 1 ? 'P-3001' : 'P-3002'].pv === 1 });
+    let res = st.solve(input());
+    const solve = () => { res = st.solve(input(), pos); stageOut[n - 1] = res; };
+    solve();
+    plant.onPre((dt) => {
+      const run = dc[mot].pv === 1;
+      nAct += ((run ? sic.pv : 0) - nAct) * (1 - Math.exp(-dt / (run ? 4 : 12)));
+      qOver = STAGE_DESIGN.qOver0 * (nAct / 800);
+      pos = st.stepValve(dt, hicP.out);
+      solve();
+    });
+    const lag = 20;
+    ai(u, `QI-30${a}81`, `${nm} feed solids (reactor slurry)`, '%wt', 0, 60, 36, 1, 0.003, () => res.wIn, [{ param: 'HI_ALM', limit: 45, priority: 'WARNING' }], lag);
+    ai(u, `QI-30${a}83`, `${nm} underflow (product) solids`, '%wt', 0, 70, 46, 1, 0.003, () => res.wUnder, [{ param: 'HI_ALM', limit: 50, priority: 'WARNING' }, { param: 'HI_HI_ALM', limit: 54, priority: 'CRITICAL' }], lag);
+    ai(u, `QI-30${a}84`, `${nm} overflow (recycle) solids`, '%wt', 0, 60, 36, 1, 0.003, () => res.wOver, [], lag);
+    ai(u, `FI-30${a}82`, `${nm} underflow (product) flow`, 'm³/h', 0, 150, 77, 1, 0.003, () => res.qUnder, [{ param: 'LO_ALM', limit: 50, priority: 'WARNING' }], 6);
+    ai(u, `FI-30${a}83`, `${nm} feed flow`, 'm³/h', 0, 300, 207, 0, 0.003, () => res.qIn, [], 6);
+    ai(u, `PI-30${a}81`, `${nm} feed pressure`, 'barg', 0, 60, 41, 2, 0.002, () => res.pIn, [], 3);
+    ai(u, `PDI-30${a}81`, `${nm} cyclone differential pressure (feed − overflow)`, 'bar', 0, 4, 1.25, 2, 0.003, () => res.dpCyc, [{ param: 'HI_ALM', limit: 1.8, priority: 'WARNING' }, { param: 'HI_HI_ALM', limit: 2.3, priority: 'CRITICAL' }], 3);
+    ai(u, `PI-30${a}82`, `${nm} pump P-3003${S} suction pressure`, 'barg', 0, 60, 39.5, 2, 0.002, () => res.pSuction, [], 3);
+    ai(u, `PI-30${a}83`, `${nm} pump P-3003${S} discharge pressure`, 'barg', 0, 60, 44, 2, 0.002, () => (dc[mot].pv === 1 ? res.pSuction + STAGE_DESIGN.pumpDp0 * (nAct / 800) ** 2 : res.pSuction), [], 3);
   }
   // ---------------- Intermediate treatment (tussen R-3001 en R-3002) ----------------
   const I = 'INTERM';

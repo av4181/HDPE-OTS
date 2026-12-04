@@ -36,8 +36,12 @@ Wachtwoorden staan in `src/config.ts` (didactische drempel, geen beveiliging). L
 | PressNode | `model/network.ts` | Compressibiliteit (modulus), lek m = Av√(ρ(P−P₀)), impliciete netwerkoplossing |
 | TwoPhaseVessel | `model/geometry.ts`, `network.ts` | V = (α_tf+α_bd)π/12·D³ + π/4·D²·L, niveau↔volume (horizontaal/vertikaal), hydrostatische nozzledruk |
 
-Nog niet geïmplementeerd (gepland): PIDCont-uitbreidingen (D, deviation alarm, SP-ramp), GainRelay, SFC-engine (sequences),
-HeatExchangerStream, Burner (WSGG-straling), FlashCalculator/thermo-pakket (PT/PH/UV-flash), volledig TwoPhaseVessel (gas/vloeistof).
+| Burner | `model/burner.ts` | Stoichiometrie (vgl. 1–4), stookwaarde, adiabatische vlam-enthalpie, convectie + WSGG-straling, vlam/pilot/flameout (gebruikt door de activator-oven F-2002) |
+| Hydrocyclone | `model/hydrocyclone.ts` | Q = Nl·Av·√(ΔP/ρ), Av ook uit referentiedebiet/ΔP, ActiveLiners, reject-curve uit PDR |
+| PidController (K-Spice) | `dcs/pid.ts` | Optioneel: afgeleide actie, SP-limieten en SP-ramp, uitgangsrate, foutdeadband, feedforward, aan/uit, afwijkingsalarm |
+
+Nog niet geïmplementeerd (gepland): GainRelay, SFC-engine (sequences), HeatExchangerStream (gediscretiseerd; koelers gebruiken ε-NTU),
+FlashCalculator/thermo-pakket (PT/PH/UV-flash), volledig TwoPhaseVessel (gas/vloeistof), RotorSpeed gekoppeld aan de pompen.
 
 ## Tests
 `tests/model.test.ts` controleert de modellen tegen de vergelijkingen uit de documenten; `tests/sim.test.ts` de DCS-laag;
@@ -260,3 +264,16 @@ Bronnen: 15809-CN1 (BMS), CN2 (filter-blowback), CN3 (sequentie), CN4 (complexe 
 - Drie nieuwe trendgroepen: **Activator: temperatuur** (bed PV/SP, middelste en bovenste TC, oven uit, voorverwarmer, snelheid, activatie), **Activator: gas en oven** (N2/lucht, dauwpunt, O2, brandstof, primaire en secundaire lucht, HC) en **Activator: filter en inhoud** (ΔP filters, bedruk, KO-pot, gewichten). Standaardtijdspanne 24 uur.
 - Tijdspanne-keuze uitgebreid met 24 uur; de historian dunt zijn data nu (elk 2e sample, interval verdubbeld) in plaats van oude data weg te gooien, zodat een volledige cyclus van 18–23 uur zichtbaar blijft bij constant geheugen.
 - Scenario U3 verwijst in de laatste stap naar deze trendgroepen.
+
+### v0.25 – PID-uitbreidingen en hydrocycloon
+- `Pid` (`src/dcs/pid.ts`) heeft optionele velden in `PidCfg`; alles staat standaard uit, bestaande lussen zijn ongewijzigd: `td`/`tdFilter` (D op de fout met filter), `spHi`/`spLo`, `spRateUp`/`spRateDn` (werksetpoint `spw` loopt met een snelheid naar het operator-SP), `outRateUp`/`outRateDn`, `errDeadband`, `ff` (feedforward), `onOff`/`onOffHyst`, `devHi`/`devLo` (alarmen DEV_HI_ALM/DEV_LO_ALM, alleen in AUTO/CAS). Anti-windup rekent de integraal ook terug bij rate-clamp. De DeltaV-detailfaceplate toont de echte waarden. Tests: `tests/pid.test.ts`.
+- `Hydrocyclone`: `refMassFlow`/`refDp`/`refDensity` (Av = ṁ₀/√(ρ₀·ΔP₀), ṁ₀ per liner zoals in het K-Spice-PDF), `activeLiners`, `dpForFlow`.
+- S-3001A/B (`hdpeStatic.ts`): PI-30181/30281 volgt nu ΔP ∝ debiet² en de overloop uit de reject-curve. De ontwerpgegevens (`HC_DESIGN`: 12 liners, 15 300 kg/h, 2,2 bar, 700 kg/m³, PDR 7,5) zijn **placeholders**, afgestemd op het huidige nominale punt, tot de datasheet beschikbaar is.
+
+### v0.26 – Hydrocyclone-trap met echte ontwerpdata (S-3001A/B)
+- Nieuw `src/model/hydrocycloneStage.ts`: lichte trap op basis van de sizing basis (1 cycloon van 20" per straat): inlaat ≈ 207 m³/h, overloop (recycle via P-3003, VFD) 130 m³/h, onderloop (product) ≈ 77 m³/h, ΔP cycloon 1,25 bar ∝ Q², pompverhoging 4,5 bar ∝ N², bedrijfsdruk ≈ 35–42 barg. `HC_DESIGN` (placeholders) is vervallen.
+- Regelen: P-3003A/B (HS-30143/30243), debietregelaar FIC-30181/30281 (m³/h, CAS op het toerental SIC-30143/30243, VFD 0–1600 rpm) en de onderloopklep HIC-30175A/B (hand, OUT = klepstand).
+- Volgen: voedings-/onderloop-/overloop-solids (QI-x81/x83/x84, %wt), ΔP cycloon (PDI-x81), voedings-, pompzuig- en pompdruk (PI-x81/x82/x83), voedingsdebiet (FI-x83) en onderloopdebiet (FI-x82). Alarmen: ΔP > 1,8/2,3 bar, onderloop-solids > 50/54 %wt, voedingssolids > 45 %wt, overloop < 90 m³/h, onderloop < 50 m³/h.
+- Verbanden: onderloop = klep × √ΔP; vaste-stoffractie naar de onderloop η = Vf^β (β uit het ontwerppunt, η₀ = 0,445) met vaste-stofvolumebalans per stroom. Klep dichter → minder onderloop, dikkere onderloop, lagere ΔP; pomp sneller → hogere ΔP en dunnere overloop.
+- Voedingssolids komen uit het reactormodel (R-3001/R-3002). Er is **geen terugkoppeling** van de onderloop naar de reactor (solids/druk) – open vraag.
+- Trendgroepen HC (straat A) en HC2 (straat B); scenariostap «d-hc» verwijst naar de nieuwe tags. Tests: `tests/hydrocycloneStage.test.ts`.
